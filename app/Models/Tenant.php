@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,6 +16,9 @@ class Tenant extends Model
         'primary_color' => '#b5651d',
         'secondary_color' => '#3b2314',
         'website_enabled' => true,
+        'currency' => 'TSh',
+        'attendant_max_discount' => 10,
+        'default_locale' => 'en',
     ];
 
     protected function casts(): array
@@ -22,6 +26,7 @@ class Tenant extends Model
         return [
             'trial_ends_at' => 'datetime',
             'website_enabled' => 'boolean',
+            'attendant_max_discount' => 'integer',
         ];
     }
 
@@ -33,6 +38,43 @@ class Tenant extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function stations(): HasMany
+    {
+        return $this->hasMany(Station::class);
+    }
+
+    /** null = unlimited */
+    public function limit(string $what): ?int
+    {
+        return $this->plan?->{'max_'.$what};
+    }
+
+    public function withinLimit(string $what): bool
+    {
+        $limit = $this->limit($what);
+        if ($limit === null) {
+            return true;
+        }
+        $count = $what === 'users' ? $this->users()->count() : $this->stations()->where('is_active', true)->count();
+
+        return $count < $limit;
+    }
+
+    public function money(float|int|null $amount): string
+    {
+        return $this->currency.' '.number_format((float) $amount, 0);
     }
 
     public function images(): HasMany

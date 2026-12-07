@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Slug of the bakery whose website is shown at the root URL when no tenant domain matches.
+    'primary_tenant' => env('PRIMARY_TENANT'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

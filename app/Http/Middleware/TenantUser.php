@@ -21,11 +21,11 @@ class TenantUser
         if (! $user->is_active || ! $user->tenant || ! $user->tenant->isUsable()) {
             Auth::logout();
 
-            return redirect()->route('login')->with('error', 'Akaunti yako au ya bakery imesimamishwa. Wasiliana na msimamizi.');
+            return redirect()->route('login')->with('error', __('Your account or your bakery is suspended. Please contact the administrator.'));
         }
 
         if ($ability === 'settings' && ! $user->canManageSettings()) {
-            abort(403, 'Huna ruhusa ya kubadilisha settings.');
+            abort(403);
         }
 
         return $next($request);

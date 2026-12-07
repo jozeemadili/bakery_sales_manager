@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SuperAdmin;
+use App\Http\Middleware\TenantUser;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [SetLocale::class]);
         $middleware->alias([
-            'tenant' => \App\Http\Middleware\TenantUser::class,
-            'superadmin' => \App\Http\Middleware\SuperAdmin::class,
+            'tenant' => TenantUser::class,
+            'superadmin' => SuperAdmin::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));

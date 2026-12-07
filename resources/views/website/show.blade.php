@@ -14,13 +14,23 @@
 
     $hero = $t->imagesFor('hero');
     $aboutImg = $t->imagesFor('about')->first();
-    $products = $t->imagesFor('product');
+    // Real products from the system first; uploaded "product" photos as a fallback.
+    $items = $products->map(fn ($p) => [
+        'name' => $p->name, 'text' => $p->description, 'img' => $p->imageUrl(),
+        'price' => (float) $p->default_price > 0 ? $t->money($p->default_price) : null,
+        'cat' => $p->category?->name,
+    ]);
+    if ($items->isEmpty()) {
+        $items = $t->imagesFor('product')->map(fn ($i) => ['name' => $i->title, 'text' => $i->caption, 'img' => $i->url(), 'price' => $i->price, 'cat' => null]);
+    }
+    $cats = $items->pluck('cat')->filter()->unique()->values();
+    $heroPhoto = $hero->first()?->url() ?? $items->firstWhere('img')['img'] ?? null;
     $gallery = $t->imagesFor('gallery');
     $heroTitle = $t->hero_title ?: $name;
     $tagline = $t->tagline;
 @endphp
 <!doctype html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,67 +72,126 @@
     .social { display: flex; gap: 10px; flex-wrap: wrap; }
     .about.no-photo { grid-template-columns: 1fr; max-width: 760px; }
     .brand img { object-fit: contain; }
+    .product .pic.empty { display: grid; place-items: center; font-family: Oswald, sans-serif; font-size: 44px; color: var(--blue); }
+    .product .tag { font-size: 12px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .06em; }
+    .product[hidden] { display: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: -8px 0 26px; }
+    .chips button { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .chips button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .lang { display: inline-flex; border-radius: 999px; padding: 4px; gap: 2px; }
+    .lang a { color: #fff; font-weight: 700; font-size: 13px; padding: 8px 10px; border-radius: 999px; }
+    .lang a.on { background: rgba(255,255,255,.25); }
+    header.solid .lang { background: rgba(var(--night-rgb),.62); }
+    .promise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
+    .promise div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+    .promise b { display: block; font-size: 17px; margin-bottom: 4px; }
+    .promise span { color: var(--muted); font-size: 14px; }
+    .foot-staff { color: rgba(255,255,255,.55); font-size: 13px; }
+    @media (max-width: 760px) { .promise { grid-template-columns: 1fr; } }
     @media (max-width: 960px) { .products { grid-template-columns: repeat(2, 1fr); } .gallery { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 600px) { .products { grid-template-columns: repeat(2, 1fr); gap: 12px; } .product .body { padding: 12px; } .product h3 { font-size: 15px; } }
 </style>
 </head>
 <body>
-
+@php
+    $hi = __('Hello :name', ['name' => $name]);
+@endphp
 <div class="progress" aria-hidden="true"></div>
 <header id="siteHeader">
     <div class="wrap">
         <a class="brand" href="#top"><img src="{{ $t->logoUrl() }}" alt="{{ $name }} logo"><span>{{ $name }}</span></a>
         <nav id="siteNav" class="glass">
-            <a href="#about">Kuhusu sisi</a>
-            @if($products->isNotEmpty())<a href="#products">Bidhaa</a>@endif
-            @if($gallery->isNotEmpty())<a href="#gallery">Picha</a>@endif
-            <a href="#findus">Tupate</a>
+            @if($items->isNotEmpty())<a href="#products">{{ __('Our products') }}</a>@endif
+            <a href="#about">{{ __('About us') }}</a>
+            @if($gallery->isNotEmpty())<a href="#gallery">{{ __('Gallery') }}</a>@endif
+            <a href="#findus">{{ __('Visit us') }}</a>
         </nav>
         <div class="head-right">
-            <a class="btn btn-glass glass login-pill" href="{{ route('login') }}"><span>Staff<span class="label-long"> login</span></span><span class="arrow">&rarr;</span></a>
-            <button type="button" class="menu-btn glass" aria-label="Fungua menu" aria-expanded="false" aria-controls="siteNav">&#9776;</button>
+            <span class="lang glass">
+                @foreach(\App\Http\Middleware\SetLocale::LOCALES as $code => $label)
+                    <a href="{{ route('locale', $code) }}" class="{{ app()->getLocale() === $code ? 'on' : '' }}" hreflang="{{ $code }}" title="{{ $label }}">{{ strtoupper($code) }}</a>
+                @endforeach
+            </span>
+            @if($wa())<a class="btn btn-glass glass login-pill" href="{{ $wa($hi.', '.__('I would like to order: ')) }}" target="_blank" rel="noopener"><span>{{ __('Order') }}</span><span class="arrow">&rarr;</span></a>@endif
+            <button type="button" class="menu-btn glass" aria-label="{{ __('Open menu') }}" aria-expanded="false" aria-controls="siteNav">&#9776;</button>
         </div>
     </div>
 </header>
 
-<div class="hero {{ $hero->isEmpty() ? 'no-photo' : '' }}" id="top">
+<div class="hero {{ $hero->isEmpty() && ! $heroPhoto ? 'no-photo' : '' }}" id="top">
     @if($hero->isNotEmpty())
         <div class="hero-slides" aria-hidden="true">
             @foreach($hero as $i => $img)
                 <div class="{{ $i === 0 ? 'on' : '' }}" @if($i === 0) style="background-image:url('{{ $img->url() }}')" @else data-bg="{{ $img->url() }}" @endif></div>
             @endforeach
         </div>
+    @elseif($heroPhoto)
+        <div class="hero-slides" aria-hidden="true"><div class="on" style="background-image:url('{{ $heroPhoto }}')"></div></div>
     @endif
     <div class="wrap">
         <div class="hero-copy hero-brand">
             <img class="hero-logo" src="{{ $t->logoUrl() }}" alt="{{ $name }} logo">
             <h1><span class="name">{{ $heroTitle }}</span>@if($tagline)<span class="accent">{{ $tagline }}</span>@endif</h1>
-            @if($t->hero_subtitle)<p class="slogan">{{ $t->hero_subtitle }}</p>@endif
+            <p class="slogan">{{ $t->hero_subtitle ?: __('Freshly baked every morning. Order by phone or WhatsApp, or visit us.') }}</p>
             <div class="actions">
-                @if($wa())<a class="btn btn-wa" href="{{ $wa('Habari '.$name.', ningependa kuagiza: ') }}" target="_blank" rel="noopener">Agiza kwa WhatsApp</a>@endif
-                @if($products->isNotEmpty())<a class="btn btn-light" href="#products">Ona bidhaa zetu</a>@endif
+                @if($items->isNotEmpty())<a class="btn btn-light" href="#products">{{ __('See our products') }}</a>@endif
+                @if($wa())<a class="btn btn-wa" href="{{ $wa($hi.', '.__('I would like to order: ')) }}" target="_blank" rel="noopener">{{ __('Order on WhatsApp') }}</a>
+                @elseif($phoneShow)<a class="btn btn-wa" href="tel:+{{ $phoneDigits }}">{{ __('Call :phone', ['phone' => $phoneShow]) }}</a>@endif
             </div>
         </div>
     </div>
     @if($hero->count() > 1)
         <div class="hero-dots">
             @foreach($hero as $i => $img)
-                <button type="button" class="{{ $i === 0 ? 'on' : '' }}" aria-label="Picha {{ $i + 1 }}"></button>
+                <button type="button" class="{{ $i === 0 ? 'on' : '' }}" aria-label="{{ __('Photo :n', ['n' => $i + 1]) }}"></button>
             @endforeach
         </div>
     @endif
 </div>
 
-<section id="about">
+@if($items->isNotEmpty())
+<section id="products">
+    <div class="wrap">
+        <div class="section-head center">
+            <div class="eyebrow">{{ __('Our products') }}</div>
+            <h2>{{ __('Fresh from our kitchen') }}</h2>
+            <p>{{ __('Pick what you love, send us a message and we will have it ready.') }}</p>
+        </div>
+        @if($cats->count() > 1)
+            <div class="chips" id="chips">
+                <button type="button" class="on" data-cat="">{{ __('All') }}</button>
+                @foreach($cats as $c)<button type="button" data-cat="{{ $c }}">{{ $c }}</button>@endforeach
+            </div>
+        @endif
+        <div class="products">
+            @foreach($items as $p)
+                <article class="product" data-cat="{{ $p['cat'] }}">
+                    @if($p['img'])<div class="pic"><img src="{{ $p['img'] }}" alt="{{ $p['name'] ?: $name }}" loading="lazy"></div>
+                    @else<div class="pic empty" aria-hidden="true">{{ mb_strtoupper(mb_substr($p['name'] ?? $name, 0, 1)) }}</div>@endif
+                    <div class="body">
+                        @if($p['cat'])<div class="tag">{{ $p['cat'] }}</div>@endif
+                        @if($p['name'])<h3>{{ $p['name'] }}</h3>@endif
+                        @if($p['text'])<p>{{ $p['text'] }}</p>@endif
+                        @if($p['price'])<div class="price">{{ $p['price'] }}</div>@endif
+                        @if($wa())<a class="order" href="{{ $wa($hi.', '.__('I would like to order :item. Quantity: ', ['item' => $p['name'] ?: __('this product')])) }}" target="_blank" rel="noopener">{{ __('Order') }} &rarr;</a>@endif
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+<section class="alt" id="about">
     <div class="wrap about {{ $aboutImg ? '' : 'no-photo' }}">
         <div>
-            <div class="eyebrow">Kuhusu sisi</div>
-            <h2>{{ $tagline ?: 'Imeokwa leo, kwa ajili yako' }}</h2>
-            <p class="muted">{!! nl2br(e($t->about ?: $name.' huoka bidhaa safi kila siku: maandazi, kababu, kachori, mikate na zaidi. Agiza kwa simu au WhatsApp, au tutembelee.')) !!}</p>
+            <div class="eyebrow">{{ __('About us') }}</div>
+            <h2>{{ $tagline ?: __('Baked today, for you') }}</h2>
+            <p class="muted">{!! nl2br(e($t->about ?: __(':name bakes fresh every day: maandazi, kababu, kachori, bread, cakes and more. Order by phone or WhatsApp, or visit us.', ['name' => $name]))) !!}</p>
             <ul class="points">
-                <li><span class="tick">&check;</span><span><strong>Safi kila siku.</strong> Tunaoka kila asubuhi.</span></li>
-                <li><span class="tick">&check;</span><span><strong>Oda kubwa na ndogo.</strong> Sherehe, ofisi, maduka na wateja binafsi.</span></li>
-                @if($t->opening_hours)<li><span class="tick">&check;</span><span><strong>Saa za kazi.</strong> {{ $t->opening_hours }}</span></li>@endif
+                <li><span class="tick">&check;</span><span><strong>{{ __('Fresh every day.') }}</strong> {{ __('We bake every morning.') }}</span></li>
+                <li><span class="tick">&check;</span><span><strong>{{ __('Big and small orders.') }}</strong> {{ __('Parties, offices, shops and families.') }}</span></li>
+                @if($t->opening_hours)<li><span class="tick">&check;</span><span><strong>{{ __('Opening hours.') }}</strong> {{ $t->opening_hours }}</span></li>@endif
             </ul>
         </div>
         @if($aboutImg)
@@ -132,51 +201,33 @@
             </div>
         @endif
     </div>
-</section>
-
-@if($products->isNotEmpty())
-<section class="alt" id="products">
     <div class="wrap">
-        <div class="section-head center">
-            <div class="eyebrow">Bidhaa zetu</div>
-            <h2>Kutoka jikoni kwetu</h2>
-            <p>Chagua unachopenda, tutumie ujumbe, tunakuandalia.</p>
-        </div>
-        <div class="products">
-            @foreach($products as $p)
-                <article class="product">
-                    <div class="pic"><img src="{{ $p->url() }}" alt="{{ $p->title ?: $name }}" loading="lazy"></div>
-                    <div class="body">
-                        @if($p->title)<h3>{{ $p->title }}</h3>@endif
-                        @if($p->caption)<p>{{ $p->caption }}</p>@endif
-                        @if($p->price)<div class="price">{{ $p->price }}</div>@endif
-                        @if($wa())<a class="order" href="{{ $wa('Habari '.$name.', naomba kuagiza '.($p->title ?: 'bidhaa').'. Idadi: ') }}" target="_blank" rel="noopener">Agiza &rarr;</a>@endif
-                    </div>
-                </article>
-            @endforeach
+        <div class="promise">
+            <div><b>{{ __('Quality ingredients') }}</b><span>{{ __('Good flour, clean oil and honest recipes.') }}</span></div>
+            <div><b>{{ __('Made to order') }}</b><span>{{ __('Tell us the quantity and date, we prepare it fresh.') }}</span></div>
+            <div><b>{{ __('Fair prices') }}</b><span>{{ __('Great taste at a price for every day.') }}</span></div>
         </div>
     </div>
 </section>
-@endif
 
 @if($gallery->isNotEmpty())
 <section id="gallery">
     <div class="wrap">
         <div class="section-head center">
-            <div class="eyebrow">Picha</div>
-            <h2>Ndani ya {{ $name }}</h2>
+            <div class="eyebrow">{{ __('Gallery') }}</div>
+            <h2>{{ __('Inside :name', ['name' => $name]) }}</h2>
         </div>
         <div class="gallery">
             @foreach($gallery as $g)
-                <button type="button" data-full="{{ $g->url() }}" aria-label="Ona kubwa: {{ $g->title ?: $name }}">
+                <button type="button" data-full="{{ $g->url() }}" aria-label="{{ __('View larger') }}: {{ $g->title ?: $name }}">
                     <img src="{{ $g->url() }}" alt="{{ $g->title ?: $name }}" loading="lazy">
                 </button>
             @endforeach
         </div>
     </div>
 </section>
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Picha">
-    <button type="button" class="close" aria-label="Funga">&times;</button>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="{{ __('Photo') }}">
+    <button type="button" class="close" aria-label="{{ __('Close') }}">&times;</button>
     <img src="" alt="">
 </div>
 @endif
@@ -184,25 +235,25 @@
 <section class="alt" id="findus">
     <div class="wrap">
         <div class="section-head">
-            <div class="eyebrow">Tupate</div>
-            <h2>Karibu {{ $name }}</h2>
-            <p>Tupigie, tutumie WhatsApp au tutembelee.</p>
+            <div class="eyebrow">{{ __('Visit us') }}</div>
+            <h2>{{ __('Welcome to :name', ['name' => $name]) }}</h2>
+            <p>{{ __('Call us, message us on WhatsApp or come by.') }}</p>
         </div>
         <div class="findus">
-            <div class="info-wrap" @if($hero->isNotEmpty()) style="background-image:url('{{ $hero->last()->url() }}')" @endif>
+            <div class="info-wrap" @if($heroPhoto) style="background-image:url('{{ $hero->last()?->url() ?? $heroPhoto }}')" @endif>
                 <div class="info-card glass glass-dark">
-                    @if($t->address)<div class="row"><strong>Mahali</strong><span>{{ $t->address }}</span></div>@endif
-                    @if($phoneShow)<div class="row"><strong>Simu</strong><a href="tel:+{{ $phoneDigits }}">{{ $phoneShow }}</a></div>@endif
-                    @if($t->email)<div class="row"><strong>Email</strong><a href="mailto:{{ $t->email }}">{{ $t->email }}</a></div>@endif
-                    @if($t->opening_hours)<div class="row"><strong>Saa za kazi</strong><span>{{ $t->opening_hours }}</span></div>@endif
+                    @if($t->address)<div class="row"><strong>{{ __('Address') }}</strong><span>{{ $t->address }}</span></div>@endif
+                    @if($phoneShow)<div class="row"><strong>{{ __('Phone') }}</strong><a href="tel:+{{ $phoneDigits }}">{{ $phoneShow }}</a></div>@endif
+                    @if($t->email)<div class="row"><strong>{{ __('Email') }}</strong><a href="mailto:{{ $t->email }}">{{ $t->email }}</a></div>@endif
+                    @if($t->opening_hours)<div class="row"><strong>{{ __('Opening hours') }}</strong><span>{{ $t->opening_hours }}</span></div>@endif
                     <div class="actions" style="margin-top:auto">
-                        @if($wa())<a class="btn btn-wa btn-sm" href="{{ $wa('Habari '.$name.', mko wapi?') }}" target="_blank" rel="noopener">WhatsApp</a>@endif
-                        <a class="btn btn-glass glass btn-sm" href="https://www.google.com/maps/search/?api=1&query={{ $mapQuery }}" target="_blank" rel="noopener">Fungua Google Maps</a>
+                        @if($wa())<a class="btn btn-wa btn-sm" href="{{ $wa($hi.', '.__('where are you located?')) }}" target="_blank" rel="noopener">WhatsApp</a>@endif
+                        <a class="btn btn-glass glass btn-sm" href="https://www.google.com/maps/search/?api=1&query={{ $mapQuery }}" target="_blank" rel="noopener">{{ __('Open in Google Maps') }}</a>
                     </div>
                 </div>
             </div>
             <div class="map">
-                <iframe src="https://www.google.com/maps?q={{ $mapQuery }}&z=15&output=embed" title="Ramani: {{ $name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                <iframe src="https://www.google.com/maps?q={{ $mapQuery }}&z=15&output=embed" title="{{ __('Map') }}: {{ $name }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
             </div>
         </div>
     </div>
@@ -210,22 +261,15 @@
 
 <section id="contact">
     <div class="wrap">
-        <div class="quote" @if($products->isNotEmpty()) style="background-image:url('{{ $products->first()->url() }}')" @elseif($hero->isNotEmpty()) style="background-image:url('{{ $hero->first()->url() }}')" @endif>
+        <div class="quote" @if($heroPhoto) style="background-image:url('{{ $items->firstWhere('img')['img'] ?? $heroPhoto }}')" @endif>
             <div class="glass">
-                <h2>Una sherehe au oda kubwa?</h2>
-                <p>Tuambie bidhaa, idadi na tarehe. Tunakujibu na bei na muda wa kuandaa.</p>
+                <h2>{{ __('Planning a party or a big order?') }}</h2>
+                <p>{{ __('Tell us the products, quantity and date. We reply with the price and when it will be ready.') }}</p>
                 <div class="actions" style="margin-top:22px">
-                    @if($wa())<a class="btn btn-wa" href="{{ $wa('Habari '.$name.', naomba bei ya oda: ') }}" target="_blank" rel="noopener">Omba bei kwa WhatsApp</a>@endif
-                    @if($phoneShow)<a class="btn btn-glass glass" href="tel:+{{ $phoneDigits }}">Piga {{ $phoneShow }}</a>@endif
+                    @if($wa())<a class="btn btn-wa" href="{{ $wa($hi.', '.__('please quote me for an order: ')) }}" target="_blank" rel="noopener">{{ __('Ask for a quote on WhatsApp') }}</a>@endif
+                    @if($phoneShow)<a class="btn btn-glass glass" href="tel:+{{ $phoneDigits }}">{{ __('Call :phone', ['phone' => $phoneShow]) }}</a>@endif
                 </div>
             </div>
-        </div>
-        <div class="staff">
-            <div>
-                <strong>Wafanyakazi wa {{ $name }}</strong>
-                <p>Production, mauzo (POS), invoices na ripoti: ingia kwenye mfumo.</p>
-            </div>
-            <a class="btn btn-primary" href="{{ route('login') }}">Staff login <span class="arrow">&rarr;</span></a>
         </div>
     </div>
 </section>
@@ -238,46 +282,60 @@
                 <p style="margin:14px 0 0">{{ $tagline ?: $name }}</p>
             </div>
             <div>
-                <h4>Viungo</h4>
+                <h4>{{ __('Links') }}</h4>
                 <ul>
-                    <li><a href="#about">Kuhusu sisi</a></li>
-                    @if($products->isNotEmpty())<li><a href="#products">Bidhaa</a></li>@endif
-                    @if($gallery->isNotEmpty())<li><a href="#gallery">Picha</a></li>@endif
-                    <li><a href="#findus">Tupate</a></li>
+                    @if($items->isNotEmpty())<li><a href="#products">{{ __('Our products') }}</a></li>@endif
+                    <li><a href="#about">{{ __('About us') }}</a></li>
+                    @if($gallery->isNotEmpty())<li><a href="#gallery">{{ __('Gallery') }}</a></li>@endif
+                    <li><a href="#findus">{{ __('Visit us') }}</a></li>
                 </ul>
             </div>
             <div>
-                <h4>Mawasiliano</h4>
+                <h4>{{ __('Contact') }}</h4>
                 <ul>
                     @if($phoneShow)<li><a href="tel:+{{ $phoneDigits }}">{{ $phoneShow }}</a></li>@endif
-                    @if($wa())<li><a href="{{ $wa('Habari '.$name) }}" target="_blank" rel="noopener">WhatsApp</a></li>@endif
+                    @if($wa())<li><a href="{{ $wa($hi) }}" target="_blank" rel="noopener">WhatsApp</a></li>@endif
                     @if($t->email)<li><a href="mailto:{{ $t->email }}">{{ $t->email }}</a></li>@endif
                     @if($t->address)<li>{{ $t->address }}</li>@endif
                 </ul>
             </div>
+            @if($t->facebook || $t->instagram || $t->tiktok)
             <div>
-                <h4>Mitandao</h4>
+                <h4>{{ __('Follow us') }}</h4>
                 <ul>
                     @if($t->facebook)<li><a href="{{ $t->facebook }}" target="_blank" rel="noopener">Facebook</a></li>@endif
                     @if($t->instagram)<li><a href="{{ $t->instagram }}" target="_blank" rel="noopener">Instagram</a></li>@endif
                     @if($t->tiktok)<li><a href="{{ $t->tiktok }}" target="_blank" rel="noopener">TikTok</a></li>@endif
-                    <li><a href="{{ route('login') }}">Staff login</a></li>
                 </ul>
             </div>
+            @endif
         </div>
         <div class="foot-bottom">
-            <span>&copy; {{ date('Y') }} {{ $name }}. Haki zote zimehifadhiwa.</span>
-            <span>Powered by {{ config('app.name') }}</span>
+            <span>&copy; {{ date('Y') }} {{ $name }}. {{ __('All rights reserved.') }}</span>
+            <a class="foot-staff" href="{{ route('login') }}">{{ __('Staff') }}</a>
         </div>
     </div>
 </footer>
 
 @if($wa())
-<a class="wa-float" href="{{ $wa('Habari '.$name) }}" target="_blank" rel="noopener" aria-label="Ongea nasi WhatsApp">
+<a class="wa-float" href="{{ $wa($hi) }}" target="_blank" rel="noopener" aria-label="{{ __('Chat with us on WhatsApp') }}">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 2 6.8L3.2 29l6.8-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-2 0-3.9-.6-5.5-1.6l-.4-.2-4 1.2 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.4 9.8 10.2 5.1 16 5.1s10.6 4.7 10.6 10.5S21.8 26.2 16 26.2zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.8 5.2 2.9 1.1 3.4.9 4.1.8.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.1-.3-.2-.7-.4z"/></svg>
 </a>
 @endif
 
+<script>
+    // Product category filter.
+    (function () {
+        var chips = document.getElementById('chips');
+        if (!chips) { return; }
+        chips.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) { return; }
+            chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            var c = b.getAttribute('data-cat');
+            document.querySelectorAll('.product').forEach(function (p) { p.hidden = c !== '' && p.getAttribute('data-cat') !== c; });
+        });
+    })();
+</script>
 @include('website._scripts')
 </body>
 </html>

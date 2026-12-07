@@ -41,6 +41,7 @@ class TenantWebsiteTest extends TestCase
             'name' => 'Neema Bakery', 'primary_color' => '#AA3300', 'secondary_color' => '#221100',
             'phone' => '0712345678', 'whatsapp' => '0712345678', 'address' => 'Sinza, Dar',
             'logo' => UploadedFile::fake()->image('logo.png'), 'website_enabled' => 1,
+            'currency' => 'TSh', 'attendant_max_discount' => 10, 'default_locale' => 'en',
         ])->assertSessionHasNoErrors();
 
         $this->actingAs($owner)->post('/app/settings/website', [

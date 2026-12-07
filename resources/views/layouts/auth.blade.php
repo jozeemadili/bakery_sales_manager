@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +14,8 @@
         <div class="row">
           <div class="col-xl-5 d-none d-xl-block p-0"><img class="bg-img-cover bg-center" src="{{ asset('assets/images/login/lbg.png') }}" alt=""></div>
           <div class="col-xl-7 p-0">
-            <div class="login-card">
+            <div class="login-card" style="position:relative">
+              <div class="position-absolute" style="top:16px;right:16px">@include('layouts.partials.lang-switch')</div>
               @yield('content')
             </div>
           </div>

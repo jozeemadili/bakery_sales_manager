@@ -22,7 +22,7 @@ class LoginController extends Controller
 
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'Email au password si sahihi.']);
+                ->withErrors(['email' => __('Wrong email or password.')]);
         }
 
         $request->session()->regenerate();

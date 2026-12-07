@@ -7,19 +7,18 @@
       <div class="toggle-sidebar"><i class="status_toggle middle" data-feather="align-center" id="sidebar-toggle"></i></div>
     </div>
     <div class="left-menu-header col">
-      <ul>
-        <li><span class="brand-name">{{ $t->name ?? config('app.name') }}</span></li>
-      </ul>
+      <ul><li><span class="brand-name">{{ $t->name ?? config('app.name') }}</span></li></ul>
     </div>
     <div class="nav-right col pull-right right-menu p-0">
       <ul class="nav-menus">
+        <li>@include('layouts.partials.lang-switch')</li>
         @if($t)
-          <li><a class="text-dark" href="{{ route('website.show', $t) }}" target="_blank" title="Ona website"><i data-feather="globe"></i></a></li>
+          <li><a class="text-dark" href="{{ route('website.show', $t) }}" target="_blank" title="{{ __('View website') }}"><i data-feather="globe"></i></a></li>
         @endif
         <li><a class="text-dark" href="#!" onclick="javascript:toggleFullScreen()"><i data-feather="maximize"></i></a></li>
         <li class="p-0">
           <form method="post" action="{{ route('logout') }}" class="mb-0">@csrf
-            <button class="btn btn-primary-light" type="submit"><i data-feather="log-out"></i> Log out</button>
+            <button class="btn btn-primary-light" type="submit"><i data-feather="log-out"></i> {{ __('Log out') }}</button>
           </form>
         </li>
       </ul>

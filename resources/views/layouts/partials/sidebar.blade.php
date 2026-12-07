@@ -1,7 +1,38 @@
-@php($u = auth()->user())
+@php
+  $u = auth()->user();
+  $item = fn ($route, $icon, $label, $active = null) => ['route' => $route, 'icon' => $icon, 'label' => $label, 'active' => $active ?? $route];
+  $groups = $u->isSuperAdmin() ? [
+      __('Platform') => [$item('admin.tenants.index', 'briefcase', __('Bakeries'), 'admin.tenants.*'), $item('admin.plans.index', 'layers', __('Plans'), 'admin.plans.*')],
+  ] : array_filter([
+      '' => [$item('dashboard', 'home', __('Dashboard'))],
+      __('Production') => array_values(array_filter([
+          $u->can('materials') ? $item('receipts.index', 'download', __('Receive materials'), 'receipts.*') : null,
+          $u->can('materials') ? $item('materials.index', 'package', __('Materials'), 'materials.*') : null,
+          $u->can('materials') ? $item('suppliers.index', 'truck', __('Suppliers'), 'suppliers.*') : null,
+          $u->can('products') ? $item('products.index', 'shopping-bag', __('Products & recipes'), ['products.*', 'recipes.*']) : null,
+          $u->can('production') ? $item('batches.index', 'layers', __('Production batches'), 'batches.*') : null,
+          $u->can('production') ? $item('kitchen.index', 'archive', __('Kitchen store'), 'kitchen.*') : null,
+          ($u->can('dispatch') || $u->can('receive_dispatch')) ? $item('dispatches.index', 'send', __('Dispatch to stations'), 'dispatches.*') : null,
+      ])),
+      __('Sales') => array_values(array_filter([
+          $u->can('pos') ? $item('pos.index', 'shopping-cart', __('POS'), 'pos.*') : null,
+          $item('sales.index', 'list', __('Sales history'), 'sales.*'),
+          $u->can('invoices') ? $item('invoices.index', 'file-text', __('Invoices'), 'invoices.*') : null,
+          $u->can('customers') ? $item('customers.index', 'users', __('Customers'), 'customers.*') : null,
+          $u->can('day_closing') ? $item('closings.index', 'check-square', __('Close the day'), 'closings.*') : null,
+      ])),
+      __('Reports') => $u->can('reports') ? [$item('reports.index', 'bar-chart-2', __('Reports'), 'reports.*')] : [],
+      __('Settings') => array_values(array_filter([
+          $u->can('stations') ? $item('stations.index', 'map-pin', __('Sales stations'), 'stations.*') : null,
+          $u->can('users') ? $item('users.index', 'user-check', __('Users'), 'users.*') : null,
+          $u->can('settings') ? $item('settings.branding.edit', 'droplet', __('Branding & contacts'), 'settings.branding.*') : null,
+          $u->can('settings') ? $item('settings.website.index', 'image', __('Website images'), 'settings.website.*') : null,
+      ])),
+  ]);
+@endphp
 <header class="main-nav">
   <div class="sidebar-user text-center">
-    <img class="img-50 rounded-circle" src="{{ $u->tenant ? $u->tenant->logoUrl() : asset('assets/images/dashboard/1.png') }}" alt="" style="object-fit:contain;background:#fff">
+    <img class="img-50 rounded-circle" src="{{ $u->tenant ? $u->tenant->logoUrl() : asset('assets/images/logo/bakery-default.svg') }}" alt="" style="object-fit:contain;background:#fff">
     <h6 class="mt-3 f-14 f-w-600">{{ $u->name }}</h6>
     <p class="mb-0 font-roboto"><small>{{ $u->roleLabel() }}</small></p>
   </div>
@@ -10,29 +41,14 @@
       <div class="left-arrow" id="left-arrow"><i data-feather="arrow-left"></i></div>
       <div id="mainnav">
         <ul class="nav-menu custom-scrollbar">
-          <li class="back-btn"><div class="mobile-back text-end"><span>Back</span><i class="fa fa-angle-right ps-2" aria-hidden="true"></i></div></li>
-
-          @if($u->isSuperAdmin())
-            <li class="sidebar-main-title"><div><h6>Platform</h6></div></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav {{ request()->routeIs('admin.tenants.*') ? 'active' : '' }}" href="{{ route('admin.tenants.index') }}"><i data-feather="briefcase"></i><span>Bakeries (Tenants)</span></a></li>
-          @else
-            <li class="dropdown"><a class="nav-link menu-title link-nav {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><i data-feather="home"></i><span>Dashboard</span></a></li>
-
-            <li class="sidebar-main-title"><div><h6>Production</h6></div></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav" href="javascript:void(0)" title="Inakuja: Awamu 3"><i data-feather="package"></i><span>Materials <span class="badge badge-light-secondary">soon</span></span></a></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav" href="javascript:void(0)" title="Inakuja: Awamu 3"><i data-feather="layers"></i><span>Production Batches <span class="badge badge-light-secondary">soon</span></span></a></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav" href="javascript:void(0)" title="Inakuja: Awamu 4"><i data-feather="truck"></i><span>Dispatch <span class="badge badge-light-secondary">soon</span></span></a></li>
-
-            <li class="sidebar-main-title"><div><h6>Sales</h6></div></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav" href="javascript:void(0)" title="Inakuja: Awamu 5"><i data-feather="shopping-cart"></i><span>POS <span class="badge badge-light-secondary">soon</span></span></a></li>
-            <li class="dropdown"><a class="nav-link menu-title link-nav" href="javascript:void(0)" title="Inakuja: Awamu 6"><i data-feather="file-text"></i><span>Invoices <span class="badge badge-light-secondary">soon</span></span></a></li>
-
-            @if($u->canManageSettings())
-              <li class="sidebar-main-title"><div><h6>Settings</h6></div></li>
-              <li class="dropdown"><a class="nav-link menu-title link-nav {{ request()->routeIs('settings.branding.*') ? 'active' : '' }}" href="{{ route('settings.branding.edit') }}"><i data-feather="droplet"></i><span>Branding &amp; Contacts</span></a></li>
-              <li class="dropdown"><a class="nav-link menu-title link-nav {{ request()->routeIs('settings.website.*') ? 'active' : '' }}" href="{{ route('settings.website.index') }}"><i data-feather="image"></i><span>Website Images</span></a></li>
-            @endif
-          @endif
+          <li class="back-btn"><div class="mobile-back text-end"><span>{{ __('Back') }}</span><i class="fa fa-angle-right ps-2" aria-hidden="true"></i></div></li>
+          @foreach($groups as $title => $links)
+            @continue(empty($links))
+            @if($title !== '')<li class="sidebar-main-title"><div><h6>{{ $title }}</h6></div></li>@endif
+            @foreach($links as $l)
+              <li class="dropdown"><a class="nav-link menu-title link-nav {{ request()->routeIs(...(array) $l['active']) ? 'active' : '' }}" href="{{ route($l['route']) }}"><i data-feather="{{ $l['icon'] }}"></i><span>{{ $l['label'] }}</span></a></li>
+            @endforeach
+          @endforeach
         </ul>
       </div>
       <div class="right-arrow" id="right-arrow"><i data-feather="arrow-right"></i></div>

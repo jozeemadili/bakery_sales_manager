@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Storage;
 class TenantImage extends Model
 {
     public const SECTIONS = [
-        'hero' => 'Hero slideshow (juu kabisa)',
-        'about' => 'About us (kuhusu sisi)',
-        'product' => 'Products (bidhaa zetu)',
-        'gallery' => 'Gallery (picha)',
+        'hero' => 'Top slideshow',
+        'about' => 'About us',
+        'product' => 'Extra product photos',
+        'gallery' => 'Gallery',
     ];
 
     protected $guarded = ['id'];

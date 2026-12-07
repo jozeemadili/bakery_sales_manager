@@ -37,6 +37,10 @@ class BrandingController extends Controller
             'hero_subtitle' => ['nullable', 'string', 'max:400'],
             'about' => ['nullable', 'string', 'max:3000'],
             'website_enabled' => ['nullable', 'boolean'],
+            'currency' => ['required', 'string', 'max:8'],
+            'attendant_max_discount' => ['required', 'integer', 'min:0', 'max:100'],
+            'receipt_footer' => ['nullable', 'string', 'max:190'],
+            'default_locale' => ['required', 'in:en,sw'],
         ]);
 
         if ($request->hasFile('logo')) {
@@ -52,6 +56,6 @@ class BrandingController extends Controller
 
         $tenant->update($data);
 
-        return back()->with('success', 'Branding na mawasiliano yamehifadhiwa.');
+        return back()->with('success', __('Branding and contact details saved.'));
     }
 }

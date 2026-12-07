@@ -1,40 +1,39 @@
 @extends('layouts.app')
-@section('title', 'Bakeries (Tenants)')
+@section('title', __('Bakeries'))
 @section('content')
 <div class="card">
   <div class="card-header">
-    <form class="d-flex gap-2" method="get"><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Tafuta bakery..."><button class="btn btn-primary">Tafuta</button></form>
+    <form class="d-flex gap-2" method="get"><input class="form-control" name="q" value="{{ request('q') }}" placeholder="{{ __('Search bakery...') }}"><button class="btn btn-primary">{{ __('Search') }}</button></form>
   </div>
   <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Bakery</th><th>Mawasiliano</th><th>Users</th><th>Status</th><th>Trial inaisha</th><th></th></tr></thead>
+    <table class="table table-hover mb-0">
+      <thead><tr><th>{{ __('Bakery') }}</th><th>{{ __('Contacts') }}</th><th>{{ __('Users') }}</th><th>{{ __('Status, plan, trial end, own domain') }}</th></tr></thead>
       <tbody>
       @forelse($tenants as $t)
         <tr>
           <td><div class="d-flex align-items-center gap-2">
             <img src="{{ $t->logoUrl() }}" alt="" style="height:36px;width:36px;object-fit:contain;border-radius:6px;background:#f6f6f6">
             <div><b>{{ $t->name }}</b><br><a href="{{ route('website.show', $t) }}" target="_blank" class="small">/b/{{ $t->slug }}</a></div>
-            <span class="ms-1" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{ $t->primary_color }}"></span>
           </div></td>
           <td class="small">{{ $t->phone }}<br>{{ $t->email }}</td>
           <td>{{ $t->users_count }}</td>
-          <td colspan="3">
-            <form method="post" action="{{ route('admin.tenants.update', $t) }}" class="d-flex gap-2 align-items-center">
+          <td>
+            <form method="post" action="{{ route('admin.tenants.update', $t) }}" class="d-flex flex-wrap gap-2 align-items-center">
               @csrf @method('PUT')
-              <select class="form-select form-select-sm" name="status" style="max-width:130px">
-                @foreach(['trial', 'active', 'suspended'] as $s)<option value="{{ $s }}" @selected($t->status === $s)>{{ ucfirst($s) }}</option>@endforeach
-              </select>
-              <input class="form-control form-control-sm" type="date" name="trial_ends_at" value="{{ $t->trial_ends_at?->format('Y-m-d') }}" style="max-width:160px">
-              <button class="btn btn-primary btn-sm" type="submit">Hifadhi</button>
+              <select class="form-select form-select-sm" name="status" style="max-width:120px">@foreach(['trial', 'active', 'suspended'] as $s)<option value="{{ $s }}" @selected($t->status === $s)>{{ __(ucfirst($s)) }}</option>@endforeach</select>
+              <select class="form-select form-select-sm" name="plan_id" style="max-width:140px"><option value="">{{ __('No plan') }}</option>@foreach($plans as $p)<option value="{{ $p->id }}" @selected($t->plan_id === $p->id)>{{ $p->name }}</option>@endforeach</select>
+              <input class="form-control form-control-sm" type="date" name="trial_ends_at" value="{{ $t->trial_ends_at?->format('Y-m-d') }}" style="max-width:150px">
+              <input class="form-control form-control-sm" name="domain" value="{{ $t->domain }}" placeholder="bakery.co.tz" style="max-width:170px">
+              <button class="btn btn-primary btn-sm" type="submit">{{ __('Save') }}</button>
             </form>
           </td>
         </tr>
       @empty
-        <tr><td colspan="6" class="text-center text-muted p-4">Hakuna bakery bado.</td></tr>
+        <tr><td colspan="4" class="text-center text-muted p-4">{{ __('No bakeries yet.') }}</td></tr>
       @endforelse
       </tbody>
     </table>
   </div>
-  <div class="card-footer">{{ $tenants->links('pagination::bootstrap-5') }}</div>
+  <div class="card-footer">{{ $tenants->links() }}</div>
 </div>
 @endsection

@@ -23,4 +23,13 @@
     .loader-wrapper .theme-loader { border-color: var(--brand); }
     .login-card .login-form h4, .login-card .login-form .link { color: var(--brand); }
     .logo-wrapper img, .dark-logo-wrapper img { max-height: 42px; width: auto; }
+    .lang-switch { display: inline-flex; border: 1px solid #e6e6e6; border-radius: 20px; overflow: hidden; }
+    .lang-switch a { padding: 4px 10px; font-size: 12px; font-weight: 600; color: #777; }
+    .lang-switch a.active { background: var(--brand); color: #fff; }
+    .table td, .table th { vertical-align: middle; }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stat-card h4 { font-weight: 700; }
+    .rows-table input, .rows-table select { min-width: 90px; }
+    @media (max-width: 575px) { .page-body .card .card-body { padding: 16px; } .page-header h3 { font-size: 20px; } }
+    @media print { .page-main-header, .main-nav, .footer, .no-print, .page-header .text-sm-end { display: none !important; } .page-body { margin: 0 !important; } }
 </style>

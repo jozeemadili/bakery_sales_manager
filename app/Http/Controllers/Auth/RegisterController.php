@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class RegisterController extends Controller
                 'name' => $data['bakery_name'],
                 'slug' => $this->uniqueSlug($data['bakery_name']),
                 'status' => 'trial',
+                'plan_id' => Plan::where('is_active', true)->orderBy('monthly_price')->value('id'),
                 'trial_ends_at' => now()->addDays(14),
                 'phone' => $data['phone'],
                 'whatsapp' => $data['phone'],
@@ -56,7 +58,7 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('settings.branding.edit')
-            ->with('success', 'Karibu! Weka logo, rangi na mawasiliano ya bakery yako.');
+            ->with('success', __('Welcome! Add your logo, colours and contact details.'));
     }
 
     private function uniqueSlug(string $name): string

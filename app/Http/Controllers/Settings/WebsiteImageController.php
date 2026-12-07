@@ -46,7 +46,7 @@ class WebsiteImageController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Picha zimepakiwa.');
+        return back()->with('success', __('Images uploaded.'));
     }
 
     public function update(Request $request, TenantImage $image)
@@ -61,7 +61,7 @@ class WebsiteImageController extends Controller
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
         ]));
 
-        return back()->with('success', 'Picha imesasishwa.');
+        return back()->with('success', __('Image updated.'));
     }
 
     public function destroy(Request $request, TenantImage $image)
@@ -71,7 +71,7 @@ class WebsiteImageController extends Controller
         Storage::disk('public')->delete($image->path);
         $image->delete();
 
-        return back()->with('success', 'Picha imefutwa.');
+        return back()->with('success', __('Image deleted.'));
     }
 
     private function authorizeImage(Request $request, TenantImage $image): void

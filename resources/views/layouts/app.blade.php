@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
   <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -37,5 +37,21 @@
       </div>
     </div>
     @include('layouts.partials.js')
+    <script>
+      // Repeatable rows: <table data-rows> with a <template> row; buttons [data-add-row] / [data-remove-row].
+      document.addEventListener('click', function (e) {
+        var add = e.target.closest('[data-add-row]');
+        if (add) {
+          var table = document.querySelector(add.getAttribute('data-add-row')), tpl = table.querySelector('template');
+          var i = Date.now(), html = tpl.innerHTML.replace(/__i__/g, i);
+          table.querySelector('tbody').insertAdjacentHTML('beforeend', html);
+          table.dispatchEvent(new Event('rows:changed'));
+          if (window.feather) feather.replace();
+        }
+        var rm = e.target.closest('[data-remove-row]');
+        if (rm) { var t = rm.closest('table'); rm.closest('tr').remove(); t.dispatchEvent(new Event('rows:changed')); }
+      });
+    </script>
+    @stack('page-scripts')
   </body>
 </html>
