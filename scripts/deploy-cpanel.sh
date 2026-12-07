@@ -10,7 +10,11 @@ PHP="${PHP:-/opt/cpanel/ea-php84/root/usr/bin/php}"
 COMPOSER="$HOME/bin/composer.phar"
 
 cd "$APP"
-git pull --ff-only
+# Pull first, then run the freshly pulled copy of this script for the remaining steps.
+if [ "${DEPLOY_PULLED:-0}" != 1 ]; then
+    git pull --ff-only
+    DEPLOY_PULLED=1 exec bash "$APP/scripts/deploy-cpanel.sh" "$@"
+fi
 
 # Composer (official installer, checksum verified)
 if [ ! -f "$COMPOSER" ]; then
@@ -33,8 +37,12 @@ chmod -R u+rwX storage bootstrap/cache
 
 "$PHP" artisan migrate --force
 
-# Web root: copy public assets, keep public_html's own files (cgi-bin, php.ini, .well-known)
-rsync -a --exclude=index.php --exclude=storage --exclude=.htaccess public/ "$WEB/"
+# Web root: link public assets, keep public_html's own files (cgi-bin, php.ini, .user.ini, .well-known)
+for item in "$APP"/public/*; do
+    name="$(basename "$item")"
+    case "$name" in index.php|storage) continue ;; esac
+    ln -sfn "$item" "$WEB/$name"
+done
 cp deploy/public_html/index.php "$WEB/index.php"
 # Laravel rewrite rules, keeping any cPanel-managed block already in .htaccess
 if [ -f "$WEB/.htaccess" ] && grep -q 'cPanel' "$WEB/.htaccess"; then
