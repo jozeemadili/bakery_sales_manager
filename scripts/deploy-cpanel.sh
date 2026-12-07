@@ -16,13 +16,13 @@ git pull --ff-only
 if [ ! -f "$COMPOSER" ]; then
     mkdir -p "$HOME/bin"
     EXPECTED="$(curl -fsSL https://composer.github.io/installer.sig)"
-    "$PHP" -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup-$USER.php');"
+    curl -fsSL -o "/tmp/composer-setup-$USER.php" https://getcomposer.org/installer
     ACTUAL="$("$PHP" -r "echo hash_file('sha384', '/tmp/composer-setup-$USER.php');")"
     [ "$EXPECTED" = "$ACTUAL" ] || { echo "Composer installer checksum mismatch"; exit 1; }
-    "$PHP" "/tmp/composer-setup-$USER.php" --install-dir="$HOME/bin" --filename=composer.phar --quiet
+    "$PHP" -d allow_url_fopen=1 "/tmp/composer-setup-$USER.php" --install-dir="$HOME/bin" --filename=composer.phar --quiet
     rm -f "/tmp/composer-setup-$USER.php"
 fi
-"$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
+"$PHP" -d allow_url_fopen=1 -d memory_limit=-1 "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 # Environment
 [ -f .env ] || cp .env.production.example .env
