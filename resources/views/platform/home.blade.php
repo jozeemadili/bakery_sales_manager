@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ config('app.name') }} | Mfumo wa Production na Mauzo kwa Bakery</title>
 <meta name="description" content="Mfumo wa bakery: production jikoni, kukabidhi bidhaa kwa vituo vya mauzo, POS ya simu na invoices. Kila bakery na branding yake.">
-<link rel="icon" href="{{ asset('assets/images/favicon.png') }}">
+<link rel="icon" href="{{ asset('assets/images/logo/bakery-default.svg') }}">
 <script>document.documentElement.classList.add('js');</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
 <style>

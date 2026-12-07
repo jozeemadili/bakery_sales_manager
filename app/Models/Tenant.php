@@ -49,7 +49,7 @@ class Tenant extends Model
     {
         return $this->logo_path
             ? Storage::disk('public')->url($this->logo_path)
-            : asset('assets/images/logo/logo.png');
+            : asset('assets/images/logo/bakery-default.svg');
     }
 
     public function isUsable(): bool

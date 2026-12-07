@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="{{ asset('assets/images/favicon.png') }}">
+    <link rel="icon" href="{{ asset('assets/images/logo/bakery-default.svg') }}">
     <title>@yield('title') | {{ config('app.name') }}</title>
     @include('layouts.partials.css', ['brandTenant' => null])
   </head>
