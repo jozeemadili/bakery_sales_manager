@@ -1,51 +1,33 @@
-# Deployment — GitHub, GitLab na cPanel
+# Deployment — GitHub na cPanel (irisbakery.co.tz)
 
-## 1. Remotes (GitHub + GitLab)
-Project ina remotes mbili, na `origin` inasukuma (push) kwenda zote mbili kwa amri moja:
+- Code: https://github.com/jozeemadili/bakery_sales_manager (branch `main`)
+- Server: cPanel user `irisbjtl`, PHP 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`)
+- App: `~/bakery-app` (nje ya web root) · Web root: `~/public_html` (index.php yetu inaelekeza `~/bakery-app`)
+- Database: SQLite `~/bakery-app/database/database.sqlite` (unaweza kuhamia MySQL baadaye — angalia `.env.production.example`)
 
+## Mara ya kwanza (cPanel → Terminal)
 ```bash
-git remote add github  https://github.com/<github-user>/bakery-sales-manager.git
-git remote add gitlab  https://gitlab.com/<gitlab-user>/bakery-sales-manager.git
-git remote add origin  https://github.com/<github-user>/bakery-sales-manager.git
-git remote set-url --add --push origin https://github.com/<github-user>/bakery-sales-manager.git
-git remote set-url --add --push origin https://gitlab.com/<gitlab-user>/bakery-sales-manager.git
-git push -u origin main      # inaenda GitHub na GitLab pamoja
+git clone https://github.com/jozeemadili/bakery_sales_manager.git ~/bakery-app
+bash ~/bakery-app/scripts/deploy-cpanel.sh
+/opt/cpanel/ea-php84/root/usr/bin/php ~/bakery-app/artisan app:make-super-admin email-yako@example.com
 ```
+Amri ya mwisho inakuuliza password ya Super Admin (andika mwenyewe, haionekani).
 
-## 2. cPanel (mara ya kwanza)
-1. **PHP 8.3+**: cPanel → *MultiPHP Manager* → chagua PHP 8.3 kwa domain/subdomain.
-2. **Database**: cPanel → *MySQL Databases* → tengeneza DB + user, mpe ALL PRIVILEGES.
-3. **Git**: cPanel → *Git Version Control* → *Create* → Clone URL ya GitHub
-   (repo ikiwa private, weka deploy key: cPanel → *SSH Access* → generate key → iongeze GitHub *Settings → Deploy keys*,
-   na tumia SSH URL `git@github.com:<github-user>/bakery-sales-manager.git`).
-   Repository path: `repositories/bakery-sales-manager`.
-4. **Document root**: cPanel → *Domains* → domain/subdomain → document root = `bakery-app/public`.
-   (Wildcard subdomain `*.domain.com` pia ielekezwe `bakery-app/public` tukiwasha subdomain kwa kila bakery.)
-5. **.env**: kupitia *File Manager* au *Terminal*, tengeneza `~/bakery-app/.env` kutoka `.env.example`:
-   ```
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://domain-yako
-   DB_CONNECTION=mysql
-   DB_HOST=localhost
-   DB_DATABASE=cpaneluser_bakery
-   DB_USERNAME=cpaneluser_bakery
-   DB_PASSWORD=...
-   SUPERADMIN_EMAIL=...
-   SUPERADMIN_PASSWORD=...
-   ```
-6. *Git Version Control* → *Manage* → *Pull or Deploy* → **Update from Remote** kisha **Deploy HEAD Commit**.
-   `.cpanel.yml` inakopi code kwenda `~/bakery-app`, inaendesha `composer install`, `migrate`, `storage:link`, `optimize`.
-7. Mara ya kwanza tu (Terminal):
-   ```bash
-   cd ~/bakery-app && php artisan key:generate && php artisan db:seed --force
-   ```
-
-## 3. Kila update
+## Kila update
+Kwenye kompyuta:
 ```bash
 git push origin main
 ```
-Kisha cPanel → *Git Version Control* → *Update from Remote* → *Deploy HEAD Commit*.
+Kwenye cPanel Terminal:
+```bash
+bash ~/bakery-app/scripts/deploy-cpanel.sh
+```
+Script inafanya: `git pull`, `composer install`, `.env` + APP_KEY (mara ya kwanza), `migrate`, kunakili `public/` kwenda `public_html`, link ya `storage`, na `optimize`.
 
-> Kama host inatumia path nyingine ya PHP/Composer, badilisha `PHP=` na `COMPOSER=` ndani ya `.cpanel.yml`
-> (angalia kwa `which php` au `ls /opt/cpanel/ea-php*/root/usr/bin/php` kwenye Terminal ya cPanel).
+## GitLab (hiari)
+```bash
+git remote add gitlab https://gitlab.com/<user>/bakery_sales_manager.git
+git remote set-url --add --push origin https://github.com/jozeemadili/bakery_sales_manager.git
+git remote set-url --add --push origin https://gitlab.com/<user>/bakery_sales_manager.git
+```
+Baada ya hapo `git push origin main` inaenda GitHub na GitLab pamoja.

@@ -14,15 +14,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('Production: create the super admin with  php artisan app:make-super-admin you@example.com');
+
+            return;
+        }
+
         User::updateOrCreate(
             ['email' => env('SUPERADMIN_EMAIL', 'admin@bakery.test')],
             ['name' => 'Platform Admin', 'role' => 'super_admin', 'tenant_id' => null,
                 'password' => env('SUPERADMIN_PASSWORD', 'password')],
         );
-
-        if (app()->environment('production')) {
-            return;
-        }
 
         $tenant = Tenant::updateOrCreate(['slug' => 'demo-bakery'], [
             'name' => 'Demo Bakery',
