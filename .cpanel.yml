@@ -1,0 +1,17 @@
+---
+# cPanel "Git Version Control" deployment.
+# cPanel clones the repo into ~/repositories/<name>; these tasks copy it to $DEPLOYPATH
+# (outside public_html) and prepare Laravel. Point the domain's document root to $DEPLOYPATH/public.
+# Adjust PHP / COMPOSER below if your host uses another PHP version path.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/bakery-app
+    - export PHP=/opt/cpanel/ea-php83/root/usr/bin/php
+    - export COMPOSER=/opt/cpanel/composer/bin/composer
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/rsync -a --delete --exclude=.git --exclude=.env --exclude=storage --exclude=vendor --exclude=public/storage --exclude=database/database.sqlite ./ $DEPLOYPATH/
+    - /bin/mkdir -p $DEPLOYPATH/storage/app/public $DEPLOYPATH/storage/framework/cache $DEPLOYPATH/storage/framework/sessions $DEPLOYPATH/storage/framework/views $DEPLOYPATH/storage/logs
+    - cd $DEPLOYPATH && $PHP $COMPOSER install --no-dev --optimize-autoloader --no-interaction
+    - cd $DEPLOYPATH && $PHP artisan migrate --force
+    - cd $DEPLOYPATH && $PHP artisan storage:link || true
+    - cd $DEPLOYPATH && $PHP artisan optimize
