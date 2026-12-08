@@ -1,30 +1,89 @@
 @extends('layouts.app')
 @section('title', __('Recipe: :name', ['name' => $product->name]))
+@section('actions')<a class="btn btn-light" href="{{ route('products.index') }}">{{ __('Products & recipes') }}</a>@endsection
 @section('content')
-<form method="post" action="{{ route('recipes.update', $product) }}" class="card" style="max-width:820px">
+<form method="post" action="{{ route('recipes.update', $product) }}">
   @csrf @method('PUT')
-  <div class="card-body">
-    <p class="text-muted">{{ __('What one batch needs and how many pieces it gives. Used to suggest materials and to check waste.') }}</p>
-    <div class="row g-3 mb-3">
-      <div class="col-md-4"><label class="form-label">{{ __('One batch gives (pieces)') }}</label><input class="form-control" type="number" step="any" min="0" name="yield_qty" value="{{ old('yield_qty', $recipe->yield_qty) }}" required></div>
-      <div class="col-md-8"><label class="form-label">{{ __('Notes') }}</label><input class="form-control" name="notes" value="{{ old('notes', $recipe->notes) }}"></div>
+  <div class="row">
+    <div class="col-xl-9">
+      <div class="card fm-card">
+        <div class="card-header"><h5><span class="fm-step">1</span>{{ __('One batch') }}</h5><span class="sub">{{ __('What one batch needs and how many pieces it gives. Used to suggest materials and to check waste.') }}</span></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-sm-4"><label class="form-label">{{ __('One batch gives (pieces)') }}</label><input class="form-control" type="number" step="any" min="0" name="yield_qty" id="yield" value="{{ old('yield_qty', $recipe->yield_qty) }}" required></div>
+            <div class="col-sm-8"><label class="form-label">{{ __('Notes') }}</label><input class="form-control" name="notes" value="{{ old('notes', $recipe->notes) }}"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card fm-card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5><span class="fm-step">2</span>{{ __('Materials for one batch') }}</h5>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="#recipe-rows">+ {{ __('Add material') }}</button>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive" style="overflow:visible">
+            <table class="table fm-table" id="recipe-rows">
+              <thead><tr><th class="idx">#</th><th>{{ __('Material') }}</th><th>{{ __('Quantity (base unit)') }}</th><th class="num">{{ __('Cost') }}</th><th></th></tr></thead>
+              <tbody>
+                @foreach(($recipe->exists ? $recipe->items : collect([null])) as $i => $item)
+                  <tr>
+                    <td class="idx"></td>
+                    <td class="col-main"><select class="form-select mat" name="items[{{ $i }}][material_id]" data-quick-add="material"><option value="">{{ __('Choose material') }}</option>@foreach($materials as $m)<option value="{{ $m->id }}" @selected($item?->material_id === $m->id)>{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
+                    <td class="col-num" data-label="{{ __('Quantity (base unit)') }}"><input class="form-control q" type="number" step="any" min="0" name="items[{{ $i }}][qty]" value="{{ $item ? (float) $item->qty : '' }}"></td>
+                    <td class="num strong-cell cost" data-label="{{ __('Cost') }}">0</td>
+                    <td class="act text-end"><button type="button" class="fm-remove" data-remove-row aria-label="{{ __('Remove') }}">&times;</button></td>
+                  </tr>
+                @endforeach
+              </tbody>
+              <template><tr>
+                <td class="idx"></td>
+                <td class="col-main"><select class="form-select mat" name="items[__i__][material_id]" data-quick-add="material"><option value="">{{ __('Choose material') }}</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
+                <td class="col-num" data-label="{{ __('Quantity (base unit)') }}"><input class="form-control q" type="number" step="any" min="0" name="items[__i__][qty]"></td>
+                <td class="num strong-cell cost" data-label="{{ __('Cost') }}">0</td>
+                <td class="act text-end"><button type="button" class="fm-remove" data-remove-row aria-label="{{ __('Remove') }}">&times;</button></td>
+              </tr></template>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
-    <table class="table rows-table" id="recipe-rows">
-      <thead><tr><th>{{ __('Material') }}</th><th>{{ __('Quantity (base unit)') }}</th><th></th></tr></thead>
-      <tbody>
-        @foreach(($recipe->exists ? $recipe->items : collect([null])) as $i => $item)
-          <tr>
-            <td><select class="form-select form-select-sm" name="items[{{ $i }}][material_id]" data-quick-add="material"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}" @selected($item?->material_id === $m->id)>{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
-            <td><input class="form-control form-control-sm" type="number" step="any" min="0" name="items[{{ $i }}][qty]" value="{{ $item?->qty }}"></td>
-            <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td>
-          </tr>
-        @endforeach
-      </tbody>
-      <template><tr><td><select class="form-select form-select-sm" name="items[__i__][material_id]" data-quick-add="material"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td><td><input class="form-control form-control-sm" type="number" step="any" min="0" name="items[__i__][qty]"></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td></tr></template>
-    </table>
-    <button type="button" class="btn btn-light" data-add-row="#recipe-rows">+ {{ __('Add material') }}</button>
-    @if($recipe->exists)<p class="mt-3 mb-0">{{ __('Material cost per piece at today\'s prices') }}: <b>{{ money($recipe->unitCost()) }}</b></p>@endif
+    <div class="col-xl-3">
+      <div class="card fm-card fm-summary">
+        <div class="card-header"><h5><span class="fm-step">3</span>{{ __('Summary') }}</h5></div>
+        <div class="card-body">
+          <dl>
+            <dt>{{ __('Batch cost') }}</dt><dd id="sum-batch">0</dd>
+            <dt>{{ __('Selling price') }}</dt><dd>{{ money($product->default_price) }}</dd>
+          </dl>
+          <div class="text-muted small">{{ __('Material cost per piece at today\'s prices') }}</div>
+          <div class="total mb-3" id="sum-unit">—</div>
+          <button class="btn btn-primary btn-lg w-100">{{ __('Save recipe') }}</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="card-footer text-end"><a class="btn btn-light" href="{{ route('products.index') }}">{{ __('Cancel') }}</a> <button class="btn btn-primary">{{ __('Save recipe') }}</button></div>
 </form>
 @endsection
+@push('page-scripts')
+<script>
+(function () {
+  var cost = @json($materials->mapWithKeys(fn ($m) => [$m->id => (float) $m->avg_cost]));
+  var currency = @json(auth()->user()->tenant->currency ?? 'TSh'), fmt = new Intl.NumberFormat();
+  var t = document.getElementById('recipe-rows'), y = document.getElementById('yield');
+  function recalc() {
+    var total = 0;
+    t.querySelectorAll('tbody tr').forEach(function (tr, i) {
+      tr.querySelector('.idx').textContent = i + 1;
+      var c = (cost[tr.querySelector('.mat').value] || 0) * (parseFloat(tr.querySelector('.q').value) || 0);
+      tr.querySelector('.cost').textContent = fmt.format(Math.round(c)); total += c;
+    });
+    var yieldQty = parseFloat(y.value) || 0;
+    document.getElementById('sum-batch').textContent = currency + ' ' + fmt.format(Math.round(total));
+    document.getElementById('sum-unit').textContent = yieldQty > 0 && total > 0 ? currency + ' ' + fmt.format(Math.round(total / yieldQty)) : '—';
+  }
+  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { cost[e.detail.item.id] = 0; recalc(); } });
+  t.addEventListener('input', recalc); t.addEventListener('change', recalc); t.addEventListener('rows:changed', recalc); y.addEventListener('input', recalc);
+  recalc();
+})();
+</script>
+@endpush
