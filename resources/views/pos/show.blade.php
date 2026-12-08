@@ -54,7 +54,7 @@
           <span>{{ __('Discount on total') }}</span>
           <div class="input-group input-group-sm" style="max-width:170px">
             <input class="form-control" type="number" min="0" step="any" id="odisc" value="0">
-            <select class="form-select" id="odisc-type" style="max-width:62px"><option value="amt">{{ $station->tenant->currency ?? 'TSh' }}</option><option value="pct">%</option></select>
+            <select class="form-select no-s2" id="odisc-type" style="max-width:62px"><option value="amt">{{ $station->tenant->currency ?? 'TSh' }}</option><option value="pct">%</option></select>
           </div>
         </div>
         <div class="d-flex justify-content-between mt-2 fs-5"><span>{{ __('Total') }}</span><b id="total" class="text-primary"></b></div>
@@ -62,7 +62,7 @@
 
         <div class="mt-3">
           <label class="form-label small mb-1">{{ __('Customer (optional)') }}</label>
-          <select class="form-select form-select-sm" id="customer"><option value="">{{ __('Walk-in customer') }}</option>@foreach($customers as $c)<option value="{{ $c->id }}">{{ $c->name }}{{ $c->phone ? ' · '.$c->phone : '' }}</option>@endforeach</select>
+          <select class="form-select form-select-sm" id="customer" data-quick-add="customer"><option value="">{{ __('Walk-in customer') }}</option>@foreach($customers as $c)<option value="{{ $c->id }}">{{ $c->name }}{{ $c->phone ? ' · '.$c->phone : '' }}</option>@endforeach</select>
         </div>
 
         <label class="form-label small mt-3 mb-1">{{ __('Payment') }}</label>
@@ -153,7 +153,7 @@
   function payRow(method) {
     var div = document.createElement('div');
     div.className = 'pay-row input-group input-group-sm mb-2';
-    div.innerHTML = '<select class="form-select pm" style="max-width:140px">' + Object.keys(methods).map(function (k) { return '<option value="' + k + '"' + (k === method ? ' selected' : '') + '>' + methods[k] + '</option>'; }).join('') + '</select><input class="form-control pa" type="number" min="0" step="any" placeholder="0"><input class="form-control pr" placeholder="Ref" style="max-width:90px"><button class="btn btn-light rm" type="button">&times;</button>';
+    div.innerHTML = '<select class="form-select no-s2 pm" style="max-width:140px">' + Object.keys(methods).map(function (k) { return '<option value="' + k + '"' + (k === method ? ' selected' : '') + '>' + methods[k] + '</option>'; }).join('') + '</select><input class="form-control pa" type="number" min="0" step="any" placeholder="0"><input class="form-control pr" placeholder="Ref" style="max-width:90px"><button class="btn btn-light rm" type="button">&times;</button>';
     $('payments').appendChild(div);
   }
 
@@ -190,7 +190,7 @@
         if (!res.ok) { showError(res.j.errors ? Object.values(res.j.errors).flat().join(' ') : (res.j.message || 'Error')); return; }
         Object.keys(cart).forEach(function (id) { var it = find(id); it.stock = +(it.stock - cart[id].qty).toFixed(3); });
         items = items.filter(function (i) { return i.stock > 0; });
-        cart = {}; $('odisc').value = 0; $('customer').value = '';
+        cart = {}; $('odisc').value = 0; $('customer').value = ''; window.s2refresh && s2refresh($('customer'));
         $('payments').innerHTML = ''; payRow('cash');
         $('done-title').textContent = t.sold.replace(':ref', res.j.reference);
         $('done-change').textContent = money(res.j.change);

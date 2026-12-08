@@ -1,13 +1,12 @@
 @extends('layouts.app')
 @section('title', __('New invoice'))
 @section('content')
-@if($customers->isEmpty())<div class="alert alert-warning">{{ __('Add the customer first.') }} <a href="{{ route('customers.index') }}">{{ __('Customers') }}</a></div>@endif
 <form method="post" action="{{ route('invoices.store') }}" class="card">
   @csrf
   <div class="card-body">
     <div class="row g-3 mb-3">
       <div class="col-md-3"><label class="form-label">{{ __('Station') }}</label><select class="form-select" name="station_id" id="station" required>@foreach($stations as $s)<option value="{{ $s->id }}" @selected(old('station_id') == $s->id)>{{ $s->name }}</option>@endforeach</select></div>
-      <div class="col-md-3"><label class="form-label">{{ __('Customer') }}</label><select class="form-select" name="customer_id" required><option value="">—</option>@foreach($customers as $c)<option value="{{ $c->id }}" @selected(old('customer_id', request('customer_id')) == $c->id)>{{ $c->name }}</option>@endforeach</select></div>
+      <div class="col-md-3"><label class="form-label">{{ __('Customer') }}</label><select class="form-select" name="customer_id" required data-quick-add="customer"><option value="">—</option>@foreach($customers as $c)<option value="{{ $c->id }}" @selected(old('customer_id', request('customer_id')) == $c->id)>{{ $c->name }}</option>@endforeach</select></div>
       <div class="col-6 col-md-3"><label class="form-label">{{ __('Date') }}</label><input class="form-control" type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required></div>
       <div class="col-6 col-md-3"><label class="form-label">{{ __('Due date') }}</label><input class="form-control" type="date" name="due_date" value="{{ old('due_date', now()->addDays(7)->toDateString()) }}"></div>
     </div>

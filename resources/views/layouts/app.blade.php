@@ -37,6 +37,7 @@
       </div>
     </div>
     @include('layouts.partials.js')
+    @include('layouts.partials.select2')
     <script>
       // Repeatable rows: <table data-rows> with a <template> row; buttons [data-add-row] / [data-remove-row].
       document.addEventListener('click', function (e) {
@@ -46,6 +47,7 @@
           var i = Date.now(), html = tpl.innerHTML.replace(/__i__/g, i);
           table.querySelector('tbody').insertAdjacentHTML('beforeend', html);
           table.dispatchEvent(new Event('rows:changed'));
+          if (window.initSelects) initSelects(table.querySelector('tbody').lastElementChild);
           if (window.feather) feather.replace();
         }
         var rm = e.target.closest('[data-remove-row]');

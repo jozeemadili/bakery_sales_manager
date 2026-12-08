@@ -21,7 +21,7 @@ class CustomerController extends Controller
         $customer = Customer::create($this->validated($request));
 
         return $request->expectsJson()
-            ? response()->json(['id' => $customer->id, 'name' => $customer->name])
+            ? response()->json(['id' => $customer->id, 'name' => $customer->name, 'label' => $customer->name.($customer->phone ? ' · '.$customer->phone : '')])
             : back()->with('success', __('Customer saved.'));
     }
 

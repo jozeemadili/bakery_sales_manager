@@ -37,7 +37,7 @@
             <thead><tr><th>{{ __('Material') }}</th><th>{{ __('Quantity used') }}</th><th class="num">{{ __('In stock') }}</th><th></th></tr></thead>
             <tbody></tbody>
             <template><tr>
-              <td><select class="form-select form-select-sm mat" name="inputs[__i__][material_id]" required><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
+              <td><select class="form-select form-select-sm mat" name="inputs[__i__][material_id]" required data-quick-add="material"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
               <td><input class="form-control form-control-sm iq" type="number" step="any" min="0" name="inputs[__i__][qty]" required></td>
               <td class="num small stock">—</td>
               <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td>
@@ -57,6 +57,7 @@
   var recipes = @json($recipes), stock = @json($materials->mapWithKeys(fn ($m) => [$m->id => qty($m->stock_qty).' '.$m->base_unit]));
   var inRows = document.getElementById('in-rows');
   function showStock() { inRows.querySelectorAll('tbody tr').forEach(function (tr) { tr.querySelector('.stock').textContent = stock[tr.querySelector('.mat').value] || '—'; }); }
+  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { stock[e.detail.item.id] = '0 ' + e.detail.item.base; showStock(); } });
   inRows.addEventListener('change', showStock); inRows.addEventListener('rows:changed', showStock);
   document.getElementById('suggest').addEventListener('click', function () {
     var need = {};
@@ -70,7 +71,7 @@
     Object.keys(need).forEach(function (id) {
       document.querySelector('[data-add-row="#in-rows"]').click();
       var tr = inRows.querySelector('tbody tr:last-child');
-      tr.querySelector('.mat').value = id; tr.querySelector('.iq').value = Math.round(need[id] * 1000) / 1000;
+      tr.querySelector('.mat').value = id; window.s2refresh && s2refresh(tr.querySelector('.mat')); tr.querySelector('.iq').value = Math.round(need[id] * 1000) / 1000;
     });
     showStock();
   });

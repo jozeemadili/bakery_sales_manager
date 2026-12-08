@@ -14,13 +14,13 @@
       <tbody>
         @foreach(($recipe->exists ? $recipe->items : collect([null])) as $i => $item)
           <tr>
-            <td><select class="form-select form-select-sm" name="items[{{ $i }}][material_id]"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}" @selected($item?->material_id === $m->id)>{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
+            <td><select class="form-select form-select-sm" name="items[{{ $i }}][material_id]" data-quick-add="material"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}" @selected($item?->material_id === $m->id)>{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
             <td><input class="form-control form-control-sm" type="number" step="any" min="0" name="items[{{ $i }}][qty]" value="{{ $item?->qty }}"></td>
             <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td>
           </tr>
         @endforeach
       </tbody>
-      <template><tr><td><select class="form-select form-select-sm" name="items[__i__][material_id]"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td><td><input class="form-control form-control-sm" type="number" step="any" min="0" name="items[__i__][qty]"></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td></tr></template>
+      <template><tr><td><select class="form-select form-select-sm" name="items[__i__][material_id]" data-quick-add="material"><option value="">—</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td><td><input class="form-control form-control-sm" type="number" step="any" min="0" name="items[__i__][qty]"></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>&times;</button></td></tr></template>
     </table>
     <button type="button" class="btn btn-light" data-add-row="#recipe-rows">+ {{ __('Add material') }}</button>
     @if($recipe->exists)<p class="mt-3 mb-0">{{ __('Material cost per piece at today\'s prices') }}: <b>{{ money($recipe->unitCost()) }}</b></p>@endif

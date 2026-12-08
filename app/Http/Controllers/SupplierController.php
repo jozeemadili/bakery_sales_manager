@@ -14,9 +14,11 @@ class SupplierController extends Controller
 
     public function store(Request $request)
     {
-        Supplier::create($this->validated($request));
+        $supplier = Supplier::create($this->validated($request));
 
-        return back()->with('success', __('Supplier saved.'));
+        return $request->expectsJson()
+            ? response()->json(['id' => $supplier->id, 'name' => $supplier->name, 'label' => $supplier->name])
+            : back()->with('success', __('Supplier saved.'));
     }
 
     public function update(Request $request, Supplier $supplier)

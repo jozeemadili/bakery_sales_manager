@@ -17,12 +17,19 @@ class MaterialController extends Controller
 
     public function store(Request $request)
     {
-        DB::transaction(function () use ($request) {
+        $material = DB::transaction(function () use ($request) {
             $material = Material::create($this->validated($request));
             $this->syncUnits($material, $request);
+
+            return $material;
         });
 
-        return back()->with('success', __('Material saved.'));
+        return $request->expectsJson()
+            ? response()->json([
+                'id' => $material->id, 'name' => $material->name, 'label' => $material->name.' ('.$material->base_unit.')',
+                'base' => $material->base_unit, 'units' => $material->load('units')->unitOptions(),
+            ])
+            : back()->with('success', __('Material saved.'));
     }
 
     public function show(Material $material)
