@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\SalePayment;
+use App\Models\Station;
 use App\Models\StationStock;
 use App\Services\Reference;
 use App\Services\StockService;
@@ -19,15 +20,28 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Invoice::with(['customer', 'station'])->latest('date')->latest('id');
-        if (! $user->can('reports')) {
-            $query->whereIn('station_id', $user->accessibleStations()->pluck('id'));
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
-        }
+        $stations = $user->can('reports') ? Station::orderBy('name')->get() : $user->accessibleStations();
 
-        return view('invoices.index', ['invoices' => $query->paginate(30)->withQueryString()]);
+        $base = Invoice::query()
+            ->whereIn('station_id', $stations->pluck('id'))
+            ->when($request->integer('station_id'), fn ($q, $id) => $q->where('station_id', $id))
+            ->when($request->query('q'), fn ($q, $term) => $q->where(fn ($w) => $w->where('reference', 'like', "%$term%")
+                ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%$term%"))));
+        $open = (clone $base)->where('status', '!=', 'paid')->get(['id', 'total', 'paid', 'due_date', 'status']);
+
+        $totals = [
+            'outstanding' => (float) $open->sum(fn ($i) => $i->total - $i->paid),
+            'open' => $open->count(),
+            'overdue' => (float) $open->filter(fn ($i) => $i->daysOverdue() > 0)->sum(fn ($i) => $i->total - $i->paid),
+            'counts' => (clone $base)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status'),
+        ];
+
+        $query = (clone $base)->when($request->query('status'), fn ($q, $status) => $q->where('status', $status));
+
+        return view('invoices.index', [
+            'invoices' => $query->with(['customer', 'station'])->latest('date')->latest('id')->paginate(30)->withQueryString(),
+            'stations' => $stations, 'totals' => $totals,
+        ]);
     }
 
     public function create(Request $request)

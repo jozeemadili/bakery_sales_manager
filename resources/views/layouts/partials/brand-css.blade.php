@@ -55,6 +55,7 @@
     .fm-summary dd { margin: 0; text-align: right; font-weight: 600; }
     .fm-empty { text-align: center; color: #adb5bd; padding: 18px 0 6px; font-size: 14px; }
     @media (max-width: 1199px) { .fm-summary { position: static; } }
+    @media (max-width: 575px) { .fm-stat .card-body { padding: 12px !important; } .fm-stat .total { font-size: 15px; } .fm-stat .small { font-size: 11px; } }
     @media (max-width: 767px) {
         .fm-card .card-header, .fm-card .card-body { padding: 16px; }
         .fm-table thead { display: none; }
