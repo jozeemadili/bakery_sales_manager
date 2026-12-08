@@ -87,6 +87,15 @@ class Tenant extends Model
         return $this->images->where('section', $section)->values();
     }
 
+    /** The bakery that owns this host name (www. ignored), or PRIMARY_TENANT, if any. */
+    public static function forHost(string $host): ?self
+    {
+        $host = strtolower(preg_replace('/^www\./', '', $host));
+
+        return static::where('domain', $host)->first()
+            ?? (config('app.primary_tenant') ? static::where('slug', config('app.primary_tenant'))->first() : null);
+    }
+
     public function logoUrl(): string
     {
         return $this->logo_path

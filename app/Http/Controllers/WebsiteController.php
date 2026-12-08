@@ -12,9 +12,7 @@ class WebsiteController extends Controller
     /** Root: the bakery that owns this domain (or PRIMARY_TENANT), else the platform page. */
     public function home(Request $request)
     {
-        $host = strtolower(preg_replace('/^www\./', '', $request->getHost()));
-        $tenant = Tenant::where('domain', $host)->first()
-            ?? (config('app.primary_tenant') ? Tenant::where('slug', config('app.primary_tenant'))->first() : null);
+        $tenant = Tenant::forHost($request->getHost());
 
         if ($tenant && $tenant->website_enabled && $tenant->status !== 'suspended') {
             return $this->render($tenant);
