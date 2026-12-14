@@ -1,0 +1,539 @@
+[
+ {
+  "name": "Ngano P.P.F",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Ngano H.B.F",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Ngano S.B.F",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Ngano Brown",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Sukari",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 50
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Maziwa ya Unga",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Asasi Milk",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Box",
+    "factor": 60
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Mafuta ya kupikia",
+  "base_unit": "L",
+  "units": [
+   {
+    "name": "Dumu",
+    "factor": 20
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Amira",
+  "base_unit": "g",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Baking Powder",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Kopo",
+    "factor": 500
+   },
+   {
+    "name": "Box",
+    "factor": 12000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Baking Soda",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 250
+   },
+   {
+    "name": "Box",
+    "factor": 6000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Chumvi",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 500
+   },
+   {
+    "name": "Box",
+    "factor": 15000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Prestige",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Ndoo",
+    "factor": 10
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Mayai",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Tray",
+    "factor": 30
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Soda",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Kreti",
+    "factor": 12
+   }
+  ],
+  "group": "Bidhaa ya kuuza?"
+ },
+ {
+  "name": "Dawa ya mbu",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Usafi"
+ },
+ {
+  "name": "Hand wash",
+  "base_unit": "L",
+  "units": [
+   {
+    "name": "Kidumu",
+    "factor": 5
+   }
+  ],
+  "group": "Usafi"
+ },
+ {
+  "name": "Sabuni",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 30
+   }
+  ],
+  "group": "Usafi"
+ },
+ {
+  "name": "Tissue",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Box",
+    "factor": 20
+   }
+  ],
+  "group": "Usafi"
+ },
+ {
+  "name": "Kitchen towels",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Usafi"
+ },
+ {
+  "name": "Bahasha kubwa (No.16)",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Box",
+    "factor": 50
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Bahasha kati (No.5)",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Box",
+    "factor": 80
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Bahasha ndogo (No.2)",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Box",
+    "factor": 120
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Mifuko ya mikate 12x18",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Mifuko ya mikate 10x16",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Zipper bags",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Dengu",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Mfuko",
+    "factor": 25
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Improver",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Foil",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Roll",
+    "factor": 1
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Cling film",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Roll",
+    "factor": 1
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Baking paper",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Roll",
+    "factor": 1
+   }
+  ],
+  "group": "Kifungashio"
+ },
+ {
+  "name": "Calcium",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "White Sugar",
+  "base_unit": "kg",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 5
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Milk Flavour",
+  "base_unit": "g",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Gas",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Mtungi",
+    "factor": 1
+   }
+  ],
+  "group": "Nishati"
+ },
+ {
+  "name": "Nyama",
+  "base_unit": "kg",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Vaizi Mviringo",
+  "base_unit": "kg",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Ubuyu",
+  "base_unit": "kg",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Machicha ya nazi",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Tea Masala",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Karafuu",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Ufuta",
+  "base_unit": "g",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Beef masala",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Kuku",
+  "base_unit": "pcs",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Chicken masala",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Soy sauce",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Chupa",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Curry powder",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Vanilla",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Chupa",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Icing sugar",
+  "base_unit": "g",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Food colours",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Chupa",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Spices",
+  "base_unit": "kg",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Kimbo",
+  "base_unit": "pcs",
+  "units": [
+   {
+    "name": "Kopo",
+    "factor": 1
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Zabibu",
+  "base_unit": "g",
+  "units": [
+   {
+    "name": "Pakiti",
+    "factor": 1000
+   }
+  ],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Cocoa",
+  "base_unit": "g",
+  "units": [],
+  "group": "Kiungo"
+ },
+ {
+  "name": "Vinegar",
+  "base_unit": "ml",
+  "units": [],
+  "group": "Kiungo"
+ }
+]
