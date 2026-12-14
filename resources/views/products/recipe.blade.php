@@ -23,13 +23,15 @@
         <div class="card-body">
           <div class="table-responsive" style="overflow:visible">
             <table class="table fm-table" id="recipe-rows">
-              <thead><tr><th class="idx">#</th><th>{{ __('Material') }}</th><th>{{ __('Quantity (base unit)') }}</th><th class="num">{{ __('Cost') }}</th><th></th></tr></thead>
+              <thead><tr><th class="idx">#</th><th>{{ __('Material') }}</th><th>{{ __('Quantity') }}</th><th>{{ __('Unit') }}</th><th class="num">{{ __('Cost') }}</th><th></th></tr></thead>
               <tbody>
                 @foreach(($recipe->exists ? $recipe->items : collect([null])) as $i => $item)
+                  @php([$showQty, $showUnit] = $item?->material ? $item->material->friendly((float) $item->qty) : ['', ''])
                   <tr>
                     <td class="idx"></td>
                     <td class="col-main"><select class="form-select mat" name="items[{{ $i }}][material_id]" data-quick-add="material"><option value="">{{ __('Choose material') }}</option>@foreach($materials as $m)<option value="{{ $m->id }}" @selected($item?->material_id === $m->id)>{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
-                    <td class="col-num" data-label="{{ __('Quantity (base unit)') }}"><input class="form-control q" type="number" step="any" min="0" name="items[{{ $i }}][qty]" value="{{ $item ? (float) $item->qty : '' }}"></td>
+                    <td class="col-num" data-label="{{ __('Quantity') }}"><input class="form-control q" type="number" step="any" min="0" name="items[{{ $i }}][qty]" value="{{ $showQty }}"></td>
+                    <td class="col-unit" data-label="{{ __('Unit') }}"><select class="form-select unit" name="items[{{ $i }}][unit]" data-want="{{ $showUnit }}"><option value="">—</option></select></td>
                     <td class="num strong-cell cost" data-label="{{ __('Cost') }}">0</td>
                     <td class="act text-end"><button type="button" class="fm-remove" data-remove-row aria-label="{{ __('Remove') }}">&times;</button></td>
                   </tr>
@@ -38,7 +40,8 @@
               <template><tr>
                 <td class="idx"></td>
                 <td class="col-main"><select class="form-select mat" name="items[__i__][material_id]" data-quick-add="material"><option value="">{{ __('Choose material') }}</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
-                <td class="col-num" data-label="{{ __('Quantity (base unit)') }}"><input class="form-control q" type="number" step="any" min="0" name="items[__i__][qty]"></td>
+                <td class="col-num" data-label="{{ __('Quantity') }}"><input class="form-control q" type="number" step="any" min="0" name="items[__i__][qty]"></td>
+                <td class="col-unit" data-label="{{ __('Unit') }}"><select class="form-select unit" name="items[__i__][unit]"><option value="">—</option></select></td>
                 <td class="num strong-cell cost" data-label="{{ __('Cost') }}">0</td>
                 <td class="act text-end"><button type="button" class="fm-remove" data-remove-row aria-label="{{ __('Remove') }}">&times;</button></td>
               </tr></template>
@@ -67,21 +70,25 @@
 @push('page-scripts')
 <script>
 (function () {
-  var cost = @json($materials->mapWithKeys(fn ($m) => [$m->id => (float) $m->avg_cost]));
+@php($matJs = $materials->mapWithKeys(fn ($m) => [$m->id => ['base' => $m->base_unit, 'cost' => (float) $m->avg_cost, 'units' => $m->unitOptions()]]))
+  var mats = @json($matJs);
+  var U = window.MatUnits;
   var currency = @json(auth()->user()->tenant->currency ?? 'TSh'), fmt = new Intl.NumberFormat();
   var t = document.getElementById('recipe-rows'), y = document.getElementById('yield');
   function recalc() {
     var total = 0;
     t.querySelectorAll('tbody tr').forEach(function (tr, i) {
       tr.querySelector('.idx').textContent = i + 1;
-      var c = (cost[tr.querySelector('.mat').value] || 0) * (parseFloat(tr.querySelector('.q').value) || 0);
+      var id = tr.querySelector('.mat').value, m = mats[id], sel = tr.querySelector('.unit');
+      U.fill(sel, m, id, sel.dataset.want); delete sel.dataset.want;
+      var c = (m ? m.cost : 0) * (parseFloat(tr.querySelector('.q').value) || 0) * U.factor(sel);
       tr.querySelector('.cost').textContent = fmt.format(Math.round(c)); total += c;
     });
     var yieldQty = parseFloat(y.value) || 0;
     document.getElementById('sum-batch').textContent = currency + ' ' + fmt.format(Math.round(total));
     document.getElementById('sum-unit').textContent = yieldQty > 0 && total > 0 ? currency + ' ' + fmt.format(Math.round(total / yieldQty)) : '—';
   }
-  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { cost[e.detail.item.id] = 0; recalc(); } });
+  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { mats[e.detail.item.id] = { base: e.detail.item.base, cost: 0, units: U.metric(e.detail.item.base) }; recalc(); } });
   t.addEventListener('input', recalc); t.addEventListener('change', recalc); t.addEventListener('rows:changed', recalc); y.addEventListener('input', recalc);
   recalc();
 })();

@@ -669,5 +669,6 @@
     "Gross profit is what you sold minus the cost of the materials in those products (from your recipes and batches).": "Faida ghafi ni mauzo ukitoa gharama ya malighafi zilizo kwenye bidhaa hizo (kutoka kwenye mapishi na batch).",
     "Net profit then takes away running expenses such as electricity, rent and salaries.": "Faida halisi inatoa pia matumizi ya uendeshaji kama umeme, kodi ya pango na mishahara.",
     "Invoices count on their invoice date, paid or not.": "Ankara zinahesabiwa kwa tarehe ya ankara, zimelipwa au la.",
-    "Net after expenses: :amount": "Baada ya matumizi: :amount"
+    "Net after expenses: :amount": "Baada ya matumizi: :amount",
+    "Unknown unit for :name.": "Kipimo hicho hakipo kwa :name."
 }

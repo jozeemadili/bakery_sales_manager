@@ -52,17 +52,18 @@
           <p class="fm-hint mb-3">{{ __('Enter the products first, then press "Fill from recipes" to get the materials. Change the quantities to what was really used.') }}</p>
           <div class="table-responsive" style="overflow:visible">
             <table class="table fm-table" id="in-rows">
-              <thead><tr><th class="idx">#</th><th>{{ __('Material') }}</th><th>{{ __('Quantity used') }}</th><th class="num">{{ __('In stock') }}</th><th class="num">{{ __('Cost') }}</th><th></th></tr></thead>
+              <thead><tr><th class="idx">#</th><th>{{ __('Material') }}</th><th>{{ __('Quantity used') }}</th><th>{{ __('Unit') }}</th><th class="num">{{ __('In stock') }}</th><th class="num">{{ __('Cost') }}</th><th></th></tr></thead>
               <tbody></tbody>
               <template><tr>
                 <td class="idx"></td>
                 <td class="col-main"><select class="form-select mat" name="inputs[__i__][material_id]" required data-quick-add="material"><option value="">{{ __('Choose material') }}</option>@foreach($materials as $m)<option value="{{ $m->id }}">{{ $m->name }} ({{ $m->base_unit }})</option>@endforeach</select></td>
                 <td class="col-num" data-label="{{ __('Quantity used') }}"><input class="form-control iq" type="number" step="any" min="0" name="inputs[__i__][qty]" placeholder="0" required></td>
+                <td class="col-unit" data-label="{{ __('Unit') }}"><select class="form-select unit" name="inputs[__i__][unit]"><option value="">—</option></select></td>
                 <td class="num muted-cell stock" data-label="{{ __('In stock') }}">—</td>
                 <td class="num strong-cell cost" data-label="{{ __('Cost') }}">0</td>
                 <td class="act text-end"><button type="button" class="fm-remove" data-remove-row aria-label="{{ __('Remove') }}">&times;</button></td>
               </tr></template>
-              <tfoot><tr><th colspan="4" class="text-end">{{ __('Total') }}</th><th class="num" id="mat-total">0</th><th></th></tr></tfoot>
+              <tfoot><tr><th colspan="5" class="text-end">{{ __('Total') }}</th><th class="num" id="mat-total">0</th><th></th></tr></tfoot>
             </table>
           </div>
         </div>
@@ -93,7 +94,9 @@
 <script>
 (function () {
   var recipes = @json($recipes);
-  var mats = @json($materials->mapWithKeys(fn ($m) => [$m->id => ['stock' => (float) $m->stock_qty, 'base' => $m->base_unit, 'cost' => (float) $m->avg_cost]]));
+@php($matJs = $materials->mapWithKeys(fn ($m) => [$m->id => ['stock' => (float) $m->stock_qty, 'base' => $m->base_unit, 'cost' => (float) $m->avg_cost, 'units' => $m->unitOptions()]]))
+  var mats = @json($matJs);
+  var U = window.MatUnits;
   var currency = @json(auth()->user()->tenant->currency ?? 'TSh'), fmt = new Intl.NumberFormat();
   var outRows = document.getElementById('out-rows'), inRows = document.getElementById('in-rows');
 
@@ -107,7 +110,9 @@
     });
     inRows.querySelectorAll('tbody tr').forEach(function (tr, i) {
       tr.querySelector('.idx').textContent = i + 1;
-      var m = mats[tr.querySelector('.mat').value], q = parseFloat(tr.querySelector('.iq').value) || 0;
+      var m = mats[tr.querySelector('.mat').value];
+      U.fill(tr.querySelector('.unit'), m, tr.querySelector('.mat').value);
+      var q = (parseFloat(tr.querySelector('.iq').value) || 0) * U.factor(tr.querySelector('.unit'));
       var st = tr.querySelector('.stock');
       st.textContent = m ? fmt.format(m.stock) + ' ' + m.base : '—';
       st.classList.toggle('text-danger', !!m && q > m.stock + 0.0005);
@@ -123,7 +128,7 @@
     document.getElementById('sum-unit').textContent = good > 0 && cost > 0 ? currency + ' ' + fmt.format(Math.round(cost / good)) : '—';
   }
   [outRows, inRows].forEach(function (t) { t.addEventListener('input', recalc); t.addEventListener('change', recalc); t.addEventListener('rows:changed', recalc); });
-  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { mats[e.detail.item.id] = { stock: 0, base: e.detail.item.base, cost: 0 }; recalc(); } });
+  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'material') { mats[e.detail.item.id] = { stock: 0, base: e.detail.item.base, cost: 0, units: U.metric(e.detail.item.base) }; recalc(); } });
 
   document.getElementById('suggest').addEventListener('click', function () {
     var need = {};
@@ -138,7 +143,9 @@
       document.querySelector('#in-rows').closest('.card').querySelector('[data-add-row="#in-rows"]').click();
       var tr = inRows.querySelector('tbody tr:last-child');
       tr.querySelector('.mat').value = id; window.s2refresh && s2refresh(tr.querySelector('.mat'));
-      tr.querySelector('.iq').value = Math.round(need[id] * 1000) / 1000;
+      var f = U.friendly(mats[id], need[id]);
+      U.fill(tr.querySelector('.unit'), mats[id], id, f[1]);
+      tr.querySelector('.iq').value = f[0];
     });
     recalc();
   });

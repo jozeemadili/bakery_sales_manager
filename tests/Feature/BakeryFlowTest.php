@@ -167,7 +167,7 @@ class BakeryFlowTest extends TestCase
     {
         $this->postJson('/app/suppliers', ['name' => 'Azam Depot', 'phone' => '0711'])->assertOk()->assertJsonPath('name', 'Azam Depot');
         $this->postJson('/app/materials', ['name' => 'Sugar', 'base_unit' => 'kg', 'units' => [['name' => 'Bag 50 kg', 'factor' => 50]]])
-            ->assertOk()->assertJsonPath('label', 'Sugar (kg)')->assertJsonPath('units.1.factor', 50);
+            ->assertOk()->assertJsonPath('label', 'Sugar (kg)')->assertJsonPath('units.1.name', 'g')->assertJsonPath('units.2.factor', 50);
         $this->postJson('/app/customers', ['name' => 'Upendo'])->assertOk()->assertJsonPath('name', 'Upendo');
         $this->postJson('/app/materials', ['name' => ''])->assertStatus(422);
         $this->actingAs($this->seller)->postJson('/app/suppliers', ['name' => 'X'])->assertForbidden();

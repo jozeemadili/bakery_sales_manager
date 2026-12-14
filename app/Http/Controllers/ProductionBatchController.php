@@ -28,7 +28,7 @@ class ProductionBatchController extends Controller
         $products = Product::where('is_active', true)->with('recipe.items.material')->orderBy('name')->get();
 
         return view('batches.create', [
-            'materials' => Material::where('is_active', true)->orderBy('name')->get(),
+            'materials' => Material::where('is_active', true)->with('units')->orderBy('name')->get(),
             'products' => $products,
             'recipes' => $products->filter->recipe->mapWithKeys(fn ($p) => [$p->id => [
                 'yield' => $p->recipe->yield_qty,
@@ -45,6 +45,7 @@ class ProductionBatchController extends Controller
             'inputs' => ['required', 'array', 'min:1'],
             'inputs.*.material_id' => ['required', 'integer', 'distinct'],
             'inputs.*.qty' => ['required', 'numeric', 'gt:0'],
+            'inputs.*.unit' => ['nullable', 'string', 'max:40'],
             'outputs' => ['required', 'array', 'min:1'],
             'outputs.*.product_id' => ['required', 'integer', 'distinct'],
             'outputs.*.qty' => ['required', 'numeric', 'gt:0'],
@@ -74,7 +75,9 @@ class ProductionBatchController extends Controller
 
             $totalCost = 0;
             foreach ($data['inputs'] as $i => $in) {
-                $material = Material::find($in['material_id']) ?? throw ValidationException::withMessages(["inputs.$i.material_id" => __('Unknown material.')]);
+                $material = Material::with('units')->find($in['material_id']) ?? throw ValidationException::withMessages(["inputs.$i.material_id" => __('Unknown material.')]);
+                $factor = $material->factorFor($in['unit'] ?? null) ?? throw ValidationException::withMessages(["inputs.$i.unit" => __('Unknown unit for :name.', ['name' => $material->name])]);
+                $in['qty'] = round($in['qty'] * $factor, 3); // stored in the base unit
                 $unitCost = $stock->materialOut($material, $in['qty'], $batch, 'production', $data['date']);
                 $line = round($in['qty'] * $unitCost, 2);
                 $batch->inputs()->create([
