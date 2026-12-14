@@ -1,0 +1,26 @@
+[
+ {"product": "Soft Bread", "yield": 1, "items": [
+  ["Ngano H.B.F", 25], ["Sukari", 3.4], ["Prestige", 3], ["Asasi Milk", 60], ["Mayai", 40],
+  ["Chumvi", 500], ["Amira", 500], ["Mafuta ya kupikia", 0.5], ["Ufuta", 200]]},
+ {"product": "Slice Bread", "yield": 1, "items": [
+  ["Ngano H.B.F", 10], ["Sukari", 0.8], ["Prestige", 0.8], ["Asasi Milk", 8], ["Chumvi", 100],
+  ["Amira", 150], ["Calcium", 50], ["Milk Flavour", 100], ["Improver", 50]]},
+ {"product": "Brown Bread", "yield": 1, "items": [
+  ["Ngano Brown", 3], ["Ngano H.B.F", 1], ["Prestige", 0.2], ["Chumvi", 80], ["Amira", 80],
+  ["Calcium", 40], ["Milk Flavour", 100], ["Improver", 40]]},
+ {"product": "Maandazi", "yield": 1, "items": [
+  ["Ngano H.B.F", 3.5], ["Sukari", 0.3], ["Prestige", 0.25], ["Asasi Milk", 5.18], ["Mayai", 2],
+  ["Chumvi", 10], ["Amira", 40], ["Mafuta ya kupikia", 3], ["Baking Powder", 60], ["Machicha ya nazi", 100]]},
+ {"product": "Half Cake", "yield": 1, "items": [
+  ["Ngano H.B.F", 3], ["Sukari", 0.25], ["Prestige", 0.15], ["Asasi Milk", 5], ["Mayai", 2],
+  ["Chumvi", 5], ["Mafuta ya kupikia", 3], ["Baking Powder", 60], ["Machicha ya nazi", 100]]},
+ {"product": "Cake", "yield": 1, "items": [
+  ["Ngano H.B.F", 1], ["White Sugar", 0.6], ["Prestige", 1], ["Milk Flavour", 20], ["Mayai", 20], ["Baking Powder", 20]]},
+ {"product": "Red Velvet Cake", "yield": 1, "items": [
+  ["Ngano H.B.F", 0.94], ["Sukari", 0.7], ["Asasi Milk", 13], ["Milk Flavour", 20], ["Mayai", 6], ["Chumvi", 15],
+  ["Mafuta ya kupikia", 0.75], ["Baking Powder", 15], ["Baking Soda", 15], ["Cocoa", 25], ["Vinegar", 20]]},
+ {"product": "Cookies", "yield": 1, "items": [
+  ["Ngano H.B.F", 1], ["Prestige", 0.5], ["Icing sugar", 500], ["Milk Flavour", 20], ["Mayai", 1]]},
+ {"product": "Chapati", "yield": 1, "items": [
+  ["Ngano H.B.F", 1], ["Sukari", 0.01], ["Chumvi", 10], ["Mafuta ya kupikia", 1]]}
+]
