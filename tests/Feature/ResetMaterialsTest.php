@@ -84,4 +84,21 @@ class ResetMaterialsTest extends TestCase
         $this->assertSame(55, Material::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->count());
         $this->assertEquals(12000, Material::where('name', 'Baking Powder')->first()->units()->where('name', 'Box')->value('factor'));
     }
+
+    public function test_with_sales_wipes_test_trading_but_keeps_station_prices(): void
+    {
+        $station = Station::create(['name' => 'Shop']);
+        $bread = Product::first();
+        $station->stocks()->create(['product_id' => $bread->id, 'qty' => 22, 'price' => 1200]);
+        $sale = Sale::create(['reference' => 'S-1', 'date' => today(), 'station_id' => $station->id, 'user_id' => auth()->id(), 'subtotal' => 1, 'total' => 1, 'paid' => 1, 'cost' => 0]);
+        $sale->items()->create(['product_id' => $bread->id, 'qty' => 1, 'price' => 1, 'total' => 1, 'unit_cost' => 0]);
+
+        $this->artisan('app:reset-materials', ['tenant' => 'iris-bakery', 'file' => $this->file(), '--with-sales' => true, '--force' => true])->assertSuccessful();
+
+        $this->assertDatabaseCount('sales', 0);
+        $this->assertDatabaseCount('sale_items', 0);
+        $this->assertDatabaseHas('station_stocks', ['station_id' => $station->id, 'qty' => 0, 'price' => 1200]);
+        $this->assertDatabaseMissing('stock_movements', ['tenant_id' => $this->tenant->id]);
+        $this->assertSame(3, Material::count());
+    }
 }

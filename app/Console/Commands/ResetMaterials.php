@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * Start a bakery's materials from a clean list: removes its test materials, material receipts and
  * production batches (with their stock movements), then loads the materials and purchase units from JSON.
- * Refuses when the bakery already has sales, invoices or dispatches, so real trading data is never touched.
+ * Refuses when the bakery already has sales, invoices or dispatches, unless --with-sales says those are test data too;
+ * then they go as well (station prices, products, customers, users and branding stay).
  */
-#[Signature('app:reset-materials {tenant : Bakery slug} {file : JSON list of materials} {--force : Do not ask for confirmation}')]
+#[Signature('app:reset-materials {tenant : Bakery slug} {file : JSON list of materials} {--with-sales : Also wipe test sales, invoices, dispatches, day closings and station stock}
+    {--force : Do not ask for confirmation}')]
 #[Description("Wipe a bakery's test materials, receipts and batches, then load a clean materials list")]
 class ResetMaterials extends Command
 {
@@ -42,24 +44,46 @@ class ResetMaterials extends Command
         }
 
         $id = $tenant->id;
-        foreach (['sales', 'invoices', 'dispatches'] as $table) {
-            if (DB::table($table)->where('tenant_id', $id)->exists()) {
-                $this->error("{$tenant->name} already has $table. Refusing to wipe a bakery that is trading.");
+        $withSales = (bool) $this->option('with-sales');
+        $trading = collect(['sales', 'invoices', 'dispatches', 'day_closings'])->mapWithKeys(fn ($t) => [$t => DB::table($t)->where('tenant_id', $id)->count()]);
+        if (! $withSales && ($table = $trading->filter()->keys()->first())) {
+            $this->error("{$tenant->name} already has $table. Refusing to wipe a bakery that is trading (use --with-sales if it is test data).");
 
-                return self::FAILURE;
-            }
+            return self::FAILURE;
         }
 
         $materialIds = DB::table('materials')->where('tenant_id', $id)->pluck('id');
         $batchIds = DB::table('production_batches')->where('tenant_id', $id)->pluck('id');
         $receiptIds = DB::table('material_receipts')->where('tenant_id', $id)->pluck('id');
-        $this->info("{$tenant->name}: will delete {$materialIds->count()} materials, {$receiptIds->count()} receipts, {$batchIds->count()} batches, then load ".count($list).' materials.');
+        $this->info("{$tenant->name}: will delete {$materialIds->count()} materials, {$receiptIds->count()} receipts, {$batchIds->count()} batches"
+            .($withSales ? ', '.$trading->map(fn ($n, $t) => "$n $t")->join(', ').' and all station stock' : '')
+            .', then load '.count($list).' materials.');
 
         if (! $this->option('force') && ! $this->confirm('Continue? This cannot be undone.')) {
             return self::FAILURE;
         }
 
-        DB::transaction(function () use ($id, $materialIds, $batchIds, $receiptIds, $list) {
+        DB::transaction(function () use ($id, $materialIds, $batchIds, $receiptIds, $list, $withSales) {
+            if ($withSales) {
+                $ids = fn ($t) => DB::table($t)->where('tenant_id', $id)->pluck('id');
+                $sales = $ids('sales');
+                $invoices = $ids('invoices');
+                $dispatches = $ids('dispatches');
+                $closings = $ids('day_closings');
+                DB::table('sale_payments')->whereIn('sale_id', $sales)->delete();
+                DB::table('sale_items')->whereIn('sale_id', $sales)->delete();
+                DB::table('sales')->whereIn('id', $sales)->delete();
+                DB::table('invoice_payments')->whereIn('invoice_id', $invoices)->delete();
+                DB::table('invoice_items')->whereIn('invoice_id', $invoices)->delete();
+                DB::table('invoices')->whereIn('id', $invoices)->delete();
+                DB::table('dispatch_items')->whereIn('dispatch_id', $dispatches)->delete();
+                DB::table('dispatches')->whereIn('id', $dispatches)->delete();
+                DB::table('day_closing_items')->whereIn('day_closing_id', $closings)->delete();
+                DB::table('day_closings')->whereIn('id', $closings)->delete();
+                // Keep each station's own prices, only empty the shelves.
+                DB::table('station_stocks')->whereIn('station_id', DB::table('stations')->where('tenant_id', $id)->pluck('id'))->update(['qty' => 0]);
+                DB::table('stock_movements')->where('tenant_id', $id)->delete();
+            }
             DB::table('stock_movements')->where('tenant_id', $id)
                 ->where(fn ($q) => $q->where('item_type', 'material')->orWhereIn('type', ['production', 'waste']))->delete();
             DB::table('batch_inputs')->whereIn('production_batch_id', $batchIds)->delete();
