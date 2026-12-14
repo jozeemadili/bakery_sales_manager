@@ -104,7 +104,8 @@
   <div class="col-6 col-xl-3"><div class="card db-tile"><div class="card-body">
     <div class="db-ico green"><i class="fa fa-money"></i></div>
     <div><div class="db-lbl">{{ __('Gross profit, last 30 days') }}</div><div class="db-val">{{ $m($profit30) }}</div>
-      <div class="db-sub">@if($margin30 !== null){{ __(':pct% margin', ['pct' => number_format($margin30, 0)]) }}@else{{ __('No sales yet') }}@endif</div></div>
+      <div class="db-sub">@if($margin30 !== null){{ __(':pct% margin', ['pct' => number_format($margin30, 0)]) }}@else{{ __('No sales yet') }}@endif</div>
+      @if($expenses30 > 0)<div class="db-sub mt-1"><a href="{{ route('reports.index', ['tab' => 'pnl', 'from' => now()->subDays(29)->toDateString(), 'to' => now()->toDateString()]) }}">{{ __('Net after expenses: :amount', ['amount' => $m($profit30 - $expenses30)]) }}</a></div>@endif</div>
   </div></div></div>
   @else
   <div class="col-6 col-xl-3"><div class="card db-tile"><div class="card-body">

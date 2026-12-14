@@ -45,6 +45,7 @@ class User extends Authenticatable
         'customers' => ['owner', 'manager', 'attendant', 'accountant'],
         'day_closing' => ['owner', 'manager', 'attendant'],
         'reports' => ['owner', 'manager', 'accountant'],
+        'expenses' => ['owner', 'manager', 'accountant'],
     ];
 
     protected $fillable = ['tenant_id', 'name', 'email', 'role', 'phone', 'is_active', 'locale', 'password'];

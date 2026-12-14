@@ -82,6 +82,7 @@ Route::prefix('app')->middleware(['auth', 'tenant'])->group(function () {
     Route::middleware('can:day_closing')->group(function () {
         Route::resource('closings', Controllers\DayClosingController::class)->only(['index', 'create', 'store', 'show']);
     });
+    Route::resource('expenses', Controllers\ExpenseController::class)->except(['create', 'show'])->middleware('can:expenses');
     Route::get('reports', [Controllers\ReportController::class, 'index'])->name('reports.index')->middleware('can:reports');
 });
 

@@ -21,7 +21,10 @@
           $u->can('customers') ? $item('customers.index', 'users', __('Customers'), 'customers.*') : null,
           $u->can('day_closing') ? $item('closings.index', 'check-square', __('Close the day'), 'closings.*') : null,
       ])),
-      __('Reports') => $u->can('reports') ? [$item('reports.index', 'bar-chart-2', __('Reports'), 'reports.*')] : [],
+      __('Money') => array_values(array_filter([
+          $u->can('expenses') ? $item('expenses.index', 'credit-card', __('Expenses'), 'expenses.*') : null,
+          $u->can('reports') ? $item('reports.index', 'bar-chart-2', __('Reports'), 'reports.*') : null,
+      ])),
       __('Settings') => array_values(array_filter([
           $u->can('stations') ? $item('stations.index', 'map-pin', __('Sales stations'), 'stations.*') : null,
           $u->can('users') ? $item('users.index', 'user-check', __('Users'), 'users.*') : null,

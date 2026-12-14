@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BatchInput;
 use App\Models\BatchOutput;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Material;
 use App\Models\Product;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    public const TABS = ['sales' => 'Sales', 'products' => 'Products & profit', 'production' => 'Production', 'stock' => 'Stock', 'invoices' => 'Invoices'];
+    public const TABS = ['sales' => 'Sales', 'pnl' => 'Profit & loss', 'products' => 'Products & profit', 'production' => 'Production', 'stock' => 'Stock', 'invoices' => 'Invoices'];
 
     public function index(Request $request)
     {
@@ -74,6 +75,35 @@ class ReportController extends Controller
             'methods' => $methods,
             'byUser' => $byUser,
             'daily' => $daily,
+        ];
+    }
+
+    /** Profit & loss: revenue - cost of goods sold = gross profit; minus running expenses = net profit. */
+    private function pnl(int $tenantId, string $from, string $to, ?int $stationId): array
+    {
+        $range = fn ($q) => $q->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->when($stationId, fn ($w) => $w->where('station_id', $stationId));
+        $pos = $range(Sale::query())->selectRaw('COALESCE(SUM(total), 0) as total, COALESCE(SUM(cost), 0) as cost')->first();
+        $inv = $range(Invoice::query())->selectRaw('COALESCE(SUM(total), 0) as total, COALESCE(SUM(cost), 0) as cost')->first();
+        $expenses = $range(Expense::query())->selectRaw('category, SUM(amount) as total')->groupBy('category')->orderByDesc('total')->pluck('total', 'category')->map(fn ($v) => (float) $v);
+
+        $revenue = (float) $pos->total + (float) $inv->total;
+        $cogs = (float) $pos->cost + (float) $inv->cost;
+        $gross = $revenue - $cogs;
+        $spent = (float) $expenses->sum();
+        $net = $gross - $spent;
+
+        $line = fn ($item, $amount) => [__('Item') => $item, __('Amount') => round($amount, 2)];
+        $table = [$line(__('POS sales'), (float) $pos->total), $line(__('Invoiced sales'), (float) $inv->total), $line(__('Total revenue'), $revenue), $line(__('Cost of goods sold'), -$cogs), $line(__('Gross profit'), $gross)];
+        foreach ($expenses as $cat => $amount) {
+            $table[] = $line(__(Expense::CATEGORIES[$cat] ?? $cat), -$amount);
+        }
+        $table[] = $line(__('Total expenses'), -$spent);
+        $table[] = $line(__('Net profit'), $net);
+
+        return [
+            'totals' => ['Total revenue' => $revenue, 'Gross profit' => $gross, 'Expenses' => $spent, 'Net profit' => $net],
+            'table' => $table,
+            'pnl' => compact('pos', 'inv', 'revenue', 'cogs', 'gross', 'expenses', 'spent', 'net'),
         ];
     }
 

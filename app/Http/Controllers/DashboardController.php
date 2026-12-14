@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dispatch;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Material;
 use App\Models\ProductionBatch;
@@ -83,6 +84,7 @@ class DashboardController extends Controller
             'revenue30' => $revenue30,
             'revenueDelta' => $revenuePrev > 0 ? ($revenue30 - $revenuePrev) / $revenuePrev * 100 : null,
             'profit30' => $revenue30 - $cost30,
+            'expenses30' => $user->can('reports') ? (float) Expense::where('date', '>=', $from)->sum('amount') : 0.0,
             'margin30' => $revenue30 > 0 ? ($revenue30 - $cost30) / $revenue30 * 100 : null,
             'days' => $days,
             'topProducts' => $topProducts,
