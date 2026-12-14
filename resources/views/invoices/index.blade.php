@@ -11,7 +11,7 @@
 <div class="row">
   <div class="col-4"><div class="card fm-card fm-stat"><div class="card-body fm-summary" style="position:static"><div class="text-muted small">{{ __('Outstanding') }}</div><div class="total">{{ money($totals['outstanding']) }}</div></div></div></div>
   <div class="col-4"><div class="card fm-card fm-stat"><div class="card-body fm-summary" style="position:static"><div class="text-muted small">{{ __('Overdue') }}</div><div class="total {{ $totals['overdue'] > 0 ? 'text-danger' : '' }}" style="{{ $totals['overdue'] > 0 ? '' : 'color:#6c757d' }}">{{ money($totals['overdue']) }}</div></div></div></div>
-  <div class="col-4"><div class="card fm-card fm-stat"><div class="card-body fm-summary" style="position:static"><div class="text-muted small">{{ __('Open invoices') }}</div><div class="total">{{ number_format($totals['open']) }}</div></div></div></div>
+  <div class="col-4"><div class="card fm-card fm-stat"><div class="card-body fm-summary" style="position:static"><div class="text-muted small">{{ __('Open invoices') }}</div><div class="total">{{ number_format($totals['open']) }}</div>@if($totals['proforma'] > 0)<small class="text-muted">{{ __('+ proformas waiting :amount', ['amount' => money($totals['proforma'])]) }}</small>@endif</div></div></div>
 </div>
 
 <form method="get" class="card fm-card">
@@ -31,7 +31,7 @@
     <h5><span class="fm-step">2</span>{{ __('Invoices') }}</h5>
     <div class="st-chips">
       @php($all = $totals['counts']->sum())
-      @foreach(['' => ['All', $all], 'unpaid' => ['Unpaid', $totals['counts']['unpaid'] ?? 0], 'partial' => ['Partial', $totals['counts']['partial'] ?? 0], 'paid' => ['Paid', $totals['counts']['paid'] ?? 0]] as $k => [$l, $n])
+      @foreach(['' => ['All', $all - ($totals['counts']['cancelled'] ?? 0)], 'proforma' => ['Proforma', $totals['counts']['proforma'] ?? 0], 'unpaid' => ['Unpaid', $totals['counts']['unpaid'] ?? 0], 'partial' => ['Partial', $totals['counts']['partial'] ?? 0], 'paid' => ['Paid', $totals['counts']['paid'] ?? 0]] as $k => [$l, $n])
         <a href="{{ request()->fullUrlWithQuery(['status' => $k ?: null, 'page' => null]) }}" class="{{ request('status', '') === $k ? 'on' : '' }}">{{ __($l) }}<span>{{ $n }}</span></a>
       @endforeach
     </div>
@@ -50,7 +50,7 @@
               <td data-label="{{ __('Due') }}" class="{{ $late ? 'text-danger' : 'muted-cell' }}">{{ $i->due_date?->format('d M Y') ?? '—' }}@if($late)<br><small>{{ trans_choice(':count day late|:count days late', $late) }}</small>@endif</td>
               <td data-label="{{ __('Station') }}">{{ $i->station->name }}</td>
               <td class="num" data-label="{{ __('Total') }}">{{ money($i->total) }}</td>
-              <td class="num strong-cell {{ $i->balance() > 0 ? '' : 'text-success' }}" data-label="{{ __('Balance') }}">{{ money($i->balance()) }}</td>
+              <td class="num strong-cell {{ $i->isDraft() ? 'muted-cell' : ($i->balance() > 0 ? '' : 'text-success') }}" data-label="{{ __('Balance') }}">{{ $i->isDraft() ? '—' : money($i->balance()) }}</td>
               <td data-label="{{ __('Status') }}">@include('invoices._status', ['status' => $i->status])</td>
             </tr>
           @empty

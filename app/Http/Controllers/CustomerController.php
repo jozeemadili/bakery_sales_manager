@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Sale;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
@@ -32,12 +34,35 @@ class CustomerController extends Controller
         return back()->with('success', __('Customer saved.'));
     }
 
-    /** Statement: invoices and payments. */
-    public function show(Customer $customer)
+    /** Everything about one customer: what they bought (cash and invoice), the profit, what they owe and their payments. */
+    public function show(Request $request, Customer $customer)
     {
+        $all = Invoice::withDrafts()->where('customer_id', $customer->id)->with(['payments.user', 'station'])->latest('date')->latest('id')->get();
+        $issued = $all->reject->isDraft();
+        $sales = Sale::where('customer_id', $customer->id)->with(['station', 'payments'])->latest('date')->latest('id')->get();
+
+        $bought = (float) $sales->sum('total') + (float) $issued->sum('total');
+        $summary = [
+            'bought' => $bought,
+            'cash' => (float) $sales->sum('total'),
+            'invoiced' => (float) $issued->sum('total'),
+            'profit' => $bought - (float) $sales->sum('cost') - (float) $issued->sum('cost'),
+            'owes' => (float) $issued->sum(fn ($i) => $i->balance()),
+            'paidOnInvoices' => (float) $issued->sum('paid'),
+            'proformas' => $all->where('status', 'proforma'),
+            'overdue' => (float) $issued->filter(fn ($i) => $i->daysOverdue() > 0)->sum(fn ($i) => $i->balance()),
+            'last' => collect([$sales->first()?->date, $issued->first()?->date])->filter()->max(),
+        ];
+
         return view('customers.show', [
             'customer' => $customer,
-            'invoices' => $customer->invoices()->with('payments')->latest('date')->get(),
+            'invoices' => $all,
+            'issued' => $issued,
+            'open' => $issued->filter(fn ($i) => $i->balance() > 0.005)->sortBy('date')->values(),
+            'sales' => $sales,
+            'summary' => $summary,
+            'showProfit' => $request->user()->can('reports'),
+            'tab' => in_array($request->query('tab'), ['invoices', 'sales', 'statement'], true) ? $request->query('tab') : 'invoices',
         ]);
     }
 

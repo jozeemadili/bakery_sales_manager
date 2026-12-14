@@ -22,12 +22,12 @@ class InvoiceController extends Controller
         $user = $request->user();
         $stations = $user->can('reports') ? Station::orderBy('name')->get() : $user->accessibleStations();
 
-        $base = Invoice::query()
+        $base = Invoice::withDrafts()
             ->whereIn('station_id', $stations->pluck('id'))
             ->when($request->integer('station_id'), fn ($q, $id) => $q->where('station_id', $id))
             ->when($request->query('q'), fn ($q, $term) => $q->where(fn ($w) => $w->where('reference', 'like', "%$term%")
                 ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%$term%"))));
-        $open = (clone $base)->where('status', '!=', 'paid')->get(['id', 'total', 'paid', 'due_date', 'status']);
+        $open = (clone $base)->whereNotIn('status', ['paid', ...Invoice::DRAFT])->get(['id', 'total', 'paid', 'due_date', 'status']);
 
         $totals = [
             'outstanding' => (float) $open->sum(fn ($i) => $i->total - $i->paid),
@@ -36,7 +36,9 @@ class InvoiceController extends Controller
             'counts' => (clone $base)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status'),
         ];
 
-        $query = (clone $base)->when($request->query('status'), fn ($q, $status) => $q->where('status', $status));
+        $query = (clone $base)->when($request->query('status'), fn ($q, $status) => $q->where('status', $status),
+            fn ($q) => $q->where('status', '!=', 'cancelled'));
+        $totals['proforma'] = (float) (clone $base)->where('status', 'proforma')->sum('total');
 
         return view('invoices.index', [
             'invoices' => $query->with(['customer', 'station'])->latest('date')->latest('id')->paginate(30)->withQueryString(),
@@ -135,12 +137,55 @@ class InvoiceController extends Controller
     {
         abort_unless($request->user()->can('reports') || $request->user()->canUseStation($invoice->station_id), 403);
 
-        return view('invoices.show', ['invoice' => $invoice->load(['items.product', 'payments.user', 'customer', 'station', 'user']), 'tenant' => $request->user()->tenant]);
+        return view('invoices.show', ['invoice' => $invoice->load(['items.product', 'payments.user', 'customer', 'station', 'user', 'confirmer']), 'tenant' => $request->user()->tenant]);
+    }
+
+    /**
+     * The customer agreed to the proforma: it becomes an invoice dated today,
+     * the goods leave the station now and the amount is added to the customer's debt.
+     */
+    public function confirm(Request $request, Invoice $invoice, StockService $stock)
+    {
+        $user = $request->user();
+        abort_unless($user->can('reports') || $user->canUseStation($invoice->station_id), 403);
+        abort_unless($invoice->isProforma(), 422, __('Only a proforma can be confirmed.'));
+        $customer = $invoice->customer;
+
+        DB::transaction(function () use ($invoice, $user, $customer, $stock) {
+            $today = now()->toDateString();
+            $cost = 0;
+            foreach ($invoice->items()->with('product')->get() as $item) {
+                $unitCost = $stock->stationOut($invoice->station_id, $item->product, (float) $item->qty, $invoice, 'invoice', $today);
+                $item->update(['unit_cost' => $unitCost]);
+                $cost += $unitCost * $item->qty;
+            }
+            if ($customer->credit_limit > 0 && ! $user->can('unlimited_discount')
+                && $customer->balance() + $invoice->total > $customer->credit_limit + 0.005) {
+                throw ValidationException::withMessages(['customer_id' => __('This invoice takes :name over the credit limit.', ['name' => $customer->name])]);
+            }
+            $invoice->forceFill(['status' => 'unpaid', 'date' => $today, 'cost' => round($cost, 2), 'confirmed_at' => now(), 'confirmed_by' => $user->id])->save();
+            $invoice->refreshStatus();
+        });
+
+        return back()->with('success', __('Confirmed. :ref is now an invoice and the goods left the station.', ['ref' => $invoice->reference]));
+    }
+
+    /** The customer did not take the proforma. Nothing was taken from stock, so nothing to undo. */
+    public function cancel(Request $request, Invoice $invoice)
+    {
+        abort_unless($request->user()->can('reports') || $request->user()->canUseStation($invoice->station_id), 403);
+        abort_unless($invoice->isProforma(), 422, __('Only a proforma can be cancelled.'));
+        $invoice->update(['status' => 'cancelled']);
+
+        return back()->with('success', __('Proforma cancelled.'));
     }
 
     public function pay(Request $request, Invoice $invoice)
     {
         abort_unless($request->user()->can('reports') || $request->user()->canUseStation($invoice->station_id), 403);
+        if ($invoice->isDraft()) {
+            throw ValidationException::withMessages(['amount' => __('Confirm the proforma before taking payment.')]);
+        }
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
             'method' => ['required', Rule::in(array_keys(SalePayment::METHODS))],

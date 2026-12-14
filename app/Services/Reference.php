@@ -7,7 +7,8 @@ class Reference
 {
     public static function next(string $modelClass, string $prefix): string
     {
-        $last = $modelClass::query()->lockForUpdate()->latest('id')->value('reference');
+        // withoutGlobalScope('issued'): proformas and cancelled invoices still use up their number.
+        $last = $modelClass::query()->withoutGlobalScope('issued')->lockForUpdate()->latest('id')->value('reference');
         $n = $last ? ((int) preg_replace('/\D/', '', $last)) + 1 : 1;
 
         return $prefix.'-'.str_pad((string) $n, 5, '0', STR_PAD_LEFT);

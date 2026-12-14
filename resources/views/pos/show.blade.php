@@ -40,6 +40,34 @@
   .cart-line .fm-remove { width: 30px; height: 30px; font-size: 16px; }
   .cart-sec { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; font-weight: 600; margin: 18px 0 8px; }
   .pay-row .form-select, .pay-row .form-control { height: 38px; }
+  .cust-chip { margin-top: 8px; border-radius: 10px; padding: 8px 12px; font-size: 13px; background: #f8f9fa; display: flex; justify-content: space-between; gap: 8px; }
+  .cust-chip.owes { background: #fff4e5; color: #8a5300; }
+  .cust-chip a { font-weight: 600; }
+  .mode-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-seg button { display: flex; gap: 10px; align-items: center; text-align: left; border: 1.5px solid #e6edef; background: #fff; border-radius: 12px; padding: 10px 12px; color: #495057; font-weight: 600; transition: all .15s; }
+  .mode-seg button i { font-size: 18px; width: 22px; text-align: center; color: #adb5bd; }
+  .mode-seg button small { display: block; font-weight: 400; font-size: 11px; color: #8a9399; }
+  .mode-seg button.on { border-color: var(--brand); background: var(--brand-light); color: var(--brand); }
+  .mode-seg button.on i { color: var(--brand); }
+  .mode-seg button:disabled { opacity: .55; cursor: not-allowed; }
+  .meth { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 12px; }
+  .meth button { border: 1.5px solid #e6edef; background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: #495057; }
+  .meth button.on { background: #2b2b2b; border-color: #2b2b2b; color: #fff; }
+  .recv-lbl { font-size: 12px; color: #6c757d; font-weight: 600; margin-bottom: 4px; }
+  .recv { display: flex; align-items: center; border: 2px solid #e6edef; border-radius: 14px; padding: 4px 14px; transition: border-color .15s; }
+  .recv:focus-within { border-color: var(--brand); }
+  .recv span { color: #8a9399; font-weight: 600; margin-right: 8px; }
+  .recv input { border: 0; outline: 0; width: 100%; font-size: 28px; font-weight: 700; height: 52px; font-variant-numeric: tabular-nums; background: transparent; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .quick button { border: 1px dashed #ced4da; background: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; color: #495057; }
+  .quick button:hover { border-color: var(--brand); color: var(--brand); }
+  .change-card { margin-top: 14px; border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; background: #e9f7ef; color: #1e7b4a; }
+  .change-card span { font-weight: 600; font-size: 14px; }
+  .change-card b { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .change-card.short { background: #fdecea; color: #b42318; }
+  .change-card.even { background: #f1f3f5; color: #495057; }
+  .inv-note { margin-top: 14px; background: #eef4ff; color: #1d4ed8; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+  .pay-btn { display: flex; justify-content: space-between; align-items: center; border-radius: 14px; padding: 14px 18px; }
   .cart-toggle { display: none; }
   @media (max-width: 991px) {
     .pos { grid-template-columns: 1fr; }
@@ -93,14 +121,37 @@
           <small class="text-muted">{{ __('Your discount limit: :max%', ['max' => $maxDiscount]) }}</small>
         </div>
 
-        <div class="cart-sec">{{ __('Customer (optional)') }}</div>
-        <select class="form-select" id="customer" data-quick-add="customer"><option value="">{{ __('Walk-in customer') }}</option>@foreach($customers as $c)<option value="{{ $c->id }}">{{ $c->name }}{{ $c->phone ? ' · '.$c->phone : '' }}</option>@endforeach</select>
+        <div class="cart-sec">{{ __('Customer') }}</div>
+        <select class="form-select" id="customer" data-quick-add="customer"><option value="">{{ __('Walk-in customer') }}</option>@foreach($customers as $c)<option value="{{ $c['id'] }}">{{ $c['name'] }}{{ $c['phone'] ? ' · '.$c['phone'] : '' }}</option>@endforeach</select>
+        <div class="cust-chip d-none" id="cust-chip"></div>
 
-        <div class="cart-sec d-flex justify-content-between align-items-center">{{ __('Payment') }} <button class="btn btn-sm btn-link p-0 text-capitalize" id="add-pay">+ {{ __('Split payment') }}</button></div>
-        <div id="payments"></div>
-        <div class="fm-summary" style="position:static"><dl class="mb-0"><dt>{{ __('Change') }}</dt><dd id="change">0</dd></dl></div>
-        <div class="alert alert-danger mt-2 d-none" id="error"></div>
-        <button class="btn btn-primary btn-lg w-100 mt-3" id="pay">{{ __('Complete sale') }}</button>
+        <div class="cart-sec">{{ __('How will they pay?') }}</div>
+        <div class="mode-seg" role="tablist">
+          <button type="button" class="on" data-mode="sale"><i class="fa fa-money"></i><span>{{ __('Pay now') }}<small>{{ __('Cash, M-Pesa, card') }}</small></span></button>
+          <button type="button" data-mode="invoice" id="mode-inv"><i class="fa fa-file-text-o"></i><span>{{ __('Invoice') }}<small id="inv-sub">{{ __('Choose a customer first') }}</small></span></button>
+        </div>
+
+        <div id="pane-sale">
+          <div class="meth" id="meth">@foreach(\App\Models\SalePayment::METHODS as $k => $l)<button type="button" data-m="{{ $k }}" class="{{ $k === 'cash' ? 'on' : '' }}">{{ __($l) }}</button>@endforeach</div>
+          <label class="recv-lbl" for="recv">{{ __('Amount received') }}</label>
+          <div class="recv"><span>{{ $station->tenant->currency ?? 'TSh' }}</span><input type="number" inputmode="decimal" min="0" step="any" id="recv" placeholder="0"></div>
+          <div class="quick" id="quick"></div>
+          <input class="form-control mt-2 d-none" id="ref" placeholder="{{ __('Reference (e.g. M-Pesa code)') }}" maxlength="60">
+          <div id="payments"></div>
+          <button type="button" class="btn btn-link btn-sm p-0 mt-2" id="add-pay">+ {{ __('Split payment') }}</button>
+          <div class="change-card" id="change-card"><span id="change-lbl">{{ __('Change') }}</span><b id="change">0</b></div>
+        </div>
+
+        <div id="pane-invoice" class="d-none">
+          <div class="inv-note"><i class="fa fa-info-circle"></i> <span id="inv-note"></span></div>
+          <div class="row g-2 mt-1">
+            <div class="col-6"><label class="form-label small text-muted mb-1">{{ __('Due date (optional)') }}</label><input class="form-control" type="date" id="due" min="{{ now()->toDateString() }}"></div>
+            <div class="col-6"><label class="form-label small text-muted mb-1">{{ __('Notes') }}</label><input class="form-control" id="inv-notes" maxlength="500" placeholder="{{ __('e.g. Order for Saturday') }}"></div>
+          </div>
+        </div>
+
+        <div class="alert alert-danger mt-3 mb-0 d-none" id="error"></div>
+        <button class="btn btn-primary btn-lg w-100 mt-3 pay-btn" id="pay"><span id="pay-lbl">{{ __('Complete sale') }}</span> <b id="pay-amt"></b></button>
       </div>
     </div>
   </div>
@@ -110,21 +161,31 @@
 <div class="modal fade" id="done" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content text-center p-4">
   <i class="fa fa-check-circle fa-3x text-success mb-2"></i>
   <h4 id="done-title"></h4>
-  <p class="fs-5 mb-1">{{ __('Change') }}: <b id="done-change"></b></p>
+  <p class="fs-5 mb-1" id="done-line"></p>
   <div class="d-flex gap-2 justify-content-center mt-3">
-    <a class="btn btn-outline-primary" id="done-receipt" target="_blank">{{ __('Print receipt') }}</a>
+    <a class="btn btn-outline-primary" id="done-receipt" target="_blank"></a>
     <button class="btn btn-primary" data-bs-dismiss="modal">{{ __('New sale') }}</button>
   </div>
 </div></div></div>
 @endsection
 @push('page-scripts')
+@php $posText = [
+    'all' => __('All'), 'disc' => __('Discount'), 'sold' => __('Sale :ref saved'), 'net' => __('Network error. Check the connection and try again.'),
+    'over' => __('Discount is above your limit.'), 'rm' => __('Remove'), 'change' => __('Change'), 'short' => __('Still to pay'), 'exact' => __('Exact'),
+    'complete' => __('Complete sale'), 'proforma' => __('Create proforma'), 'pfDone' => __('Proforma :ref created'), 'pfLine' => __('For :name · :amount'),
+    'open' => __('Open to print or send'), 'receipt' => __('Print receipt'), 'owes' => __('Owes :amount'), 'clear' => __('No debt'), 'limit' => __('limit :amount'),
+    'invNote' => __(':name gets a proforma invoice. Send it to them; when they agree, open it and press Confirm. Only then do the goods leave the station and the debt is added.'),
+    'invFor' => __('Proforma for :name'), 'pickCust' => __('Choose a customer first'), 'statement' => __('Statement'),
+  ]; @endphp
+@php $methodNames = collect(\App\Models\SalePayment::METHODS)->map(fn ($l) => __($l)); @endphp
 <script>
 (function () {
-  var items = @json($items), methods = @json(collect(\App\Models\SalePayment::METHODS)->map(fn ($l) => __($l))), maxDisc = {{ (float) $maxDiscount }};
+  var items = @json($items), customers = @json($customers->keyBy('id')), methods = @json($methodNames), maxDisc = {{ (float) $maxDiscount }};
   var cur = @json(auth()->user()->tenant->currency), fmt = new Intl.NumberFormat();
   var money = function (v) { return cur + ' ' + fmt.format(Math.round(v)); };
-  var t = { all: @json(__('All')), left: @json(__('left')), disc: @json(__('Discount')), sold: @json(__('Sale :ref saved')), net: @json(__('Network error. Check the connection and try again.')), over: @json(__('Discount is above your limit.')), rm: @json(__('Remove')) };
-  var cart = {}, cat = '', q = '';
+  var t = @json($posText);
+  var custUrl = @json(route('customers.show', '__id__'));
+  var cart = {}, cat = '', q = '', mode = 'sale', method = 'cash', recvTouched = false;
   var $ = function (id) { return document.getElementById(id); };
 
   function cats() {
@@ -137,11 +198,11 @@
     $('no-match').classList.toggle('d-none', !items.length || shown.length > 0);
     $('grid').innerHTML = shown.map(function (i) {
       var inCart = cart[i.id] ? '<span class="in-cart">' + cart[i.id].qty + '</span>' : '';
-      var pic = i.image ? '<img src="' + i.image + '" alt="">' : i.name.charAt(0);
+      var pic = i.image ? '<img src="' + i.image + '" alt="">' : escapeHtml(i.name.charAt(0));
       return '<button type="button" class="pos-item' + (cart[i.id] ? ' picked' : '') + '" data-id="' + i.id + '"><div class="pic">' + pic + '</div>' + inCart + '<span class="s">' + fmt.format(i.stock) + '</span><div class="b"><div class="n">' + escapeHtml(i.name) + '</div><div class="p">' + money(i.price) + '</div></div></button>';
     }).join('');
   }
-  function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
   function find(id) { return items.find(function (i) { return i.id == id; }); }
   function add(id, n) {
     var it = find(id), line = cart[id] || { qty: 0, disc: 0 };
@@ -156,6 +217,33 @@
     var od = $('odisc-type').value === 'pct' ? (sub - ld) * ov / 100 : ov;
     od = Math.min(Math.max(od, 0), sub - ld);
     return { sub: sub, ld: ld, od: Math.round(od * 100) / 100, total: Math.round((sub - ld - od) * 100) / 100 };
+  }
+  function extras() {
+    return Array.from($('payments').querySelectorAll('.pay-row')).map(function (r) { return { method: r.querySelector('.pm').value, amount: parseFloat(r.querySelector('.pa').value) || 0, reference: r.querySelector('.pr').value || null }; });
+  }
+  function quickCash(total) {
+    if (method !== 'cash' || total <= 0) return '';
+    var notes = [total], steps = [500, 1000, 2000, 5000, 10000, 20000, 50000];
+    steps.forEach(function (s) { var v = Math.ceil(total / s) * s; if (v > total && notes.indexOf(v) < 0) notes.push(v); });
+    return notes.sort(function (a, b) { return a - b; }).slice(0, 5).map(function (v, i) { return '<button type="button" data-v="' + v + '">' + (i === 0 ? t.exact : fmt.format(v)) + '</button>'; }).join('');
+  }
+  function customerChip() {
+    var c = customers[$('customer').value], chip = $('cust-chip');
+    $('mode-inv').disabled = !c;
+    $('inv-sub').textContent = c ? t.invFor.replace(':name', c.name) : t.pickCust;
+    if (!c && mode === 'invoice') setMode('sale');
+    if (!c) { chip.classList.add('d-none'); return; }
+    var owes = c.owes > 0.005;
+    chip.className = 'cust-chip' + (owes ? ' owes' : '');
+    chip.innerHTML = '<span>' + (owes ? t.owes.replace(':amount', money(c.owes)) : t.clear) + (c.limit > 0 ? ' · ' + t.limit.replace(':amount', money(c.limit)) : '') + '</span><a href="' + custUrl.replace('__id__', c.id) + '" target="_blank">' + t.statement + ' →</a>';
+    $('inv-note').textContent = t.invNote.replace(':name', c.name);
+  }
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.mode-seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+    $('pane-sale').classList.toggle('d-none', m !== 'sale');
+    $('pane-invoice').classList.toggle('d-none', m !== 'invoice');
+    render();
   }
   function render() {
     var ids = Object.keys(cart);
@@ -173,20 +261,33 @@
     $('total').textContent = money(tt.total);
     $('total-mini').textContent = money(tt.total);
     $('count').textContent = ids.reduce(function (s, id) { return s + cart[id].qty; }, 0);
-    var pays = $('payments').querySelectorAll('.pay-row');
-    if (pays.length === 1 && !pays[0].dataset.touched) pays[0].querySelector('.pa').value = tt.total;
-    var paid = Array.from(pays).reduce(function (s, r) { return s + (parseFloat(r.querySelector('.pa').value) || 0); }, 0);
-    $('change').textContent = money(Math.max(0, paid - tt.total));
+
+    var other = extras().reduce(function (s, p) { return s + p.amount; }, 0);
+    if (!recvTouched) $('recv').value = Math.max(0, tt.total - other) || '';
+    $('quick').innerHTML = quickCash(Math.max(0, tt.total - other));
+    $('ref').classList.toggle('d-none', method === 'cash');
+    var paid = (parseFloat($('recv').value) || 0) + other, diff = Math.round((paid - tt.total) * 100) / 100;
+    $('change-card').className = 'change-card' + (diff < 0 ? ' short' : diff === 0 ? ' even' : '');
+    $('change-lbl').textContent = diff < 0 ? t.short : t.change;
+    $('change').textContent = money(Math.abs(diff));
+
+    $('pay-lbl').textContent = mode === 'invoice' ? t.proforma : t.complete;
+    $('pay-amt').textContent = money(tt.total);
     var over = tt.sub > 0 && (tt.ld + tt.od) / tt.sub * 100 > maxDisc + 0.01;
     showError(over ? t.over : '');
     grid();
   }
   function showError(msg) { $('error').textContent = msg; $('error').classList.toggle('d-none', !msg); }
-  function payRow(method) {
+  function payRow(m) {
     var div = document.createElement('div');
-    div.className = 'pay-row input-group mb-2';
-    div.innerHTML = '<select class="form-select no-s2 pm" style="max-width:140px">' + Object.keys(methods).map(function (k) { return '<option value="' + k + '"' + (k === method ? ' selected' : '') + '>' + methods[k] + '</option>'; }).join('') + '</select><input class="form-control pa" type="number" min="0" step="any" placeholder="0"><input class="form-control pr" placeholder="Ref" style="max-width:90px"><button class="btn btn-light rm" type="button">&times;</button>';
+    div.className = 'pay-row input-group mt-2';
+    div.innerHTML = '<select class="form-select no-s2 pm" style="max-width:130px">' + Object.keys(methods).map(function (k) { return '<option value="' + k + '"' + (k === m ? ' selected' : '') + '>' + methods[k] + '</option>'; }).join('') + '</select><input class="form-control pa" type="number" min="0" step="any" placeholder="0"><input class="form-control pr" placeholder="Ref" style="max-width:90px"><button class="btn btn-light rm" type="button">&times;</button>';
     $('payments').appendChild(div);
+  }
+  function reset() {
+    cart = {}; $('odisc').value = 0; $('recv').value = ''; $('ref').value = ''; $('due').value = ''; $('inv-notes').value = '';
+    recvTouched = false; $('payments').innerHTML = ''; $('customer').value = ''; window.s2refresh && s2refresh($('customer'));
+    customerChip(); setMode('sale');
   }
 
   $('grid').addEventListener('click', function (e) { var b = e.target.closest('.pos-item'); if (b) add(b.dataset.id, 1); });
@@ -203,41 +304,56 @@
     render();
   });
   $('odisc').addEventListener('input', render); $('odisc-type').addEventListener('change', render);
-  $('payments').addEventListener('input', function (e) { if (e.target.classList.contains('pa')) e.target.closest('.pay-row').dataset.touched = 1; render(); });
-  $('payments').addEventListener('click', function (e) { if (e.target.classList.contains('rm') && $('payments').children.length > 1) { e.target.closest('.pay-row').remove(); render(); } });
-  $('add-pay').addEventListener('click', function () { $('payments').querySelectorAll('.pay-row').forEach(function (r) { r.dataset.touched = 1; }); payRow('mpesa'); });
-  $('clear').addEventListener('click', function () { cart = {}; $('odisc').value = 0; render(); });
+  $('customer').addEventListener('change', function () { customerChip(); render(); });
+  document.addEventListener('quickadd:created', function (e) { if (e.detail.type === 'customer') { customers[e.detail.item.id] = { id: e.detail.item.id, name: e.detail.item.name, owes: 0, limit: 0 }; setTimeout(function () { customerChip(); render(); }, 0); } });
+  document.querySelector('.mode-seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) setMode(b.dataset.mode); });
+  $('meth').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    method = b.dataset.m; this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    render();
+  });
+  $('recv').addEventListener('input', function () { recvTouched = this.value !== ''; render(); });
+  $('quick').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { $('recv').value = b.dataset.v; recvTouched = true; render(); } });
+  $('payments').addEventListener('input', render);
+  $('payments').addEventListener('click', function (e) { if (e.target.classList.contains('rm')) { e.target.closest('.pay-row').remove(); render(); } });
+  $('add-pay').addEventListener('click', function () { payRow(method === 'cash' ? 'mpesa' : 'cash'); render(); });
+  $('clear').addEventListener('click', function () { cart = {}; $('odisc').value = 0; recvTouched = false; render(); });
   $('open-cart').addEventListener('click', function () { $('cart').classList.add('open'); });
   $('close-cart').addEventListener('click', function () { $('cart').classList.remove('open'); });
 
   $('pay').addEventListener('click', function () {
     var tt = totals(), btn = this;
     var body = {
-      customer_id: $('customer').value || null, order_discount: tt.od,
-      items: Object.keys(cart).map(function (id) { return { product_id: +id, qty: cart[id].qty, discount: cart[id].disc || 0 }; }),
-      payments: Array.from($('payments').querySelectorAll('.pay-row')).map(function (r) { return { method: r.querySelector('.pm').value, amount: parseFloat(r.querySelector('.pa').value) || 0, reference: r.querySelector('.pr').value || null }; })
+      mode: mode, customer_id: $('customer').value || null, order_discount: tt.od,
+      items: Object.keys(cart).map(function (id) { return { product_id: +id, qty: cart[id].qty, discount: cart[id].disc || 0 }; })
     };
+    if (mode === 'invoice') { body.due_date = $('due').value || null; body.notes = $('inv-notes').value || null; }
+    else { body.payments = [{ method: method, amount: parseFloat($('recv').value) || 0, reference: $('ref').value || null }].concat(extras()); }
     btn.disabled = true; showError('');
     fetch(@json(route('pos.store', $station)), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         btn.disabled = false;
         if (!res.ok) { showError(res.j.errors ? Object.values(res.j.errors).flat().join(' ') : (res.j.message || 'Error')); return; }
-        Object.keys(cart).forEach(function (id) { var it = find(id); it.stock = +(it.stock - cart[id].qty).toFixed(3); });
-        items = items.filter(function (i) { return i.stock > 0; });
-        cart = {}; $('odisc').value = 0; $('customer').value = ''; window.s2refresh && s2refresh($('customer'));
-        $('payments').innerHTML = ''; payRow('cash');
-        $('done-title').textContent = t.sold.replace(':ref', res.j.reference);
-        $('done-change').textContent = money(res.j.change);
-        $('done-receipt').href = res.j.receipt_url;
+        if (res.j.mode === 'invoice') {
+          $('done-title').textContent = t.pfDone.replace(':ref', res.j.reference);
+          $('done-line').textContent = t.pfLine.replace(':name', res.j.customer).replace(':amount', money(res.j.total));
+          $('done-receipt').textContent = t.open; $('done-receipt').href = res.j.invoice_url;
+        } else {
+          Object.keys(cart).forEach(function (id) { var it = find(id); it.stock = +(it.stock - cart[id].qty).toFixed(3); });
+          items = items.filter(function (i) { return i.stock > 0; });
+          $('done-title').textContent = t.sold.replace(':ref', res.j.reference);
+          $('done-line').innerHTML = escapeHtml(t.change) + ': <b>' + money(res.j.change) + '</b>';
+          $('done-receipt').textContent = t.receipt; $('done-receipt').href = res.j.receipt_url;
+        }
         $('cart').classList.remove('open');
-        render(); cats();
+        reset(); cats();
         new bootstrap.Modal($('done')).show();
       })
       .catch(function () { btn.disabled = false; showError(t.net); });
   });
 
-  payRow('cash'); cats(); render();
+  customerChip(); cats(); render();
 })();
 </script>
 @endpush

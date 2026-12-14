@@ -113,6 +113,7 @@ class ReportController extends Controller
             return \DB::table($items)->join($parent, "$parent.id", '=', "$items.$fk")
                 ->where("$parent.tenant_id", $tenantId)->whereDate("$parent.date", '>=', $from)->whereDate("$parent.date", '<=', $to)
                 ->when($stationId, fn ($q) => $q->where("$parent.station_id", $stationId))
+                ->when($parent === 'invoices', fn ($q) => $q->whereNotIn('invoices.status', Invoice::DRAFT))
                 ->selectRaw("$items.product_id, SUM($items.qty) as qty, SUM($items.total) as revenue, SUM($items.qty * $items.unit_cost) as cost")
                 ->groupBy("$items.product_id")->get()->keyBy('product_id');
         };

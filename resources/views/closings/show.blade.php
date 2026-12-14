@@ -21,5 +21,8 @@
 <div class="card" style="max-width:520px"><div class="card-header"><h5>{{ __('Payments') }}</h5></div>
   <table class="table mb-0">@foreach($closing->payments_summary as $m => $a)<tr><td>{{ __(\App\Models\SalePayment::METHODS[$m] ?? $m) }}</td><td class="num">{{ money($a) }}</td></tr>@endforeach</table></div>
 @endif
+@if($closing->invoice_summary)
+<div class="card fm-card"><div class="card-header"><h5>{{ __('Invoices and money outside') }}</h5></div><div class="card-body">@include('closings._invoices', ['inv' => $closing->invoice_summary])</div></div>
+@endif
 @if($closing->notes)<p class="text-muted">{{ $closing->notes }}</p>@endif
 @endsection

@@ -15,7 +15,7 @@ class DayClosing extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'expected_cash' => 'float', 'counted_cash' => 'float', 'payments_summary' => 'array'];
+        return ['date' => 'date', 'expected_cash' => 'float', 'counted_cash' => 'float', 'payments_summary' => 'array', 'invoice_summary' => 'array'];
     }
 
     public function items(): HasMany

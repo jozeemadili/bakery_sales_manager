@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DayClosing;
+use App\Models\Invoice;
 use App\Models\InvoicePayment;
 use App\Models\Sale;
 use App\Models\SalePayment;
@@ -46,6 +47,7 @@ class DayClosingController extends Controller
             'stocks' => StationStock::where('station_id', $station->id)->with('product')->get()->filter(fn ($s) => $s->qty > 0 || $this->movedToday($station->id, $s->product_id, $date))->sortBy('product.name'),
             'today' => $this->todayMovements($station->id, $date),
             'payments' => $this->paymentsSummary($station->id, $date),
+            'invoices' => $this->invoiceSummary($station->id, $date),
         ]);
     }
 
@@ -73,6 +75,7 @@ class DayClosingController extends Controller
                 'station_id' => $station->id, 'date' => $date, 'user_id' => $request->user()->id,
                 'expected_cash' => $payments['expected_cash'], 'counted_cash' => $data['counted_cash'],
                 'payments_summary' => $payments['by_method'], 'notes' => $data['notes'] ?? null,
+                'invoice_summary' => $this->invoiceSummary($station->id, $date),
             ]);
 
             foreach ((array) ($data['items'] ?? []) as $productId => $row) {
@@ -123,6 +126,31 @@ class DayClosingController extends Controller
         return StockMovement::where(['location' => 'station', 'station_id' => $stationId])->whereDate('date', $date)
             ->selectRaw('item_id, type, SUM(qty) as qty')->groupBy('item_id', 'type')->get()
             ->groupBy('item_id')->map(fn ($g) => $g->pluck('qty', 'type')->map(fn ($q) => abs((float) $q)))->all();
+    }
+
+    /**
+     * Credit at this station: invoices issued today and how much of them is unpaid,
+     * proformas waiting, payments collected on invoices today, and all money still outside.
+     */
+    public function invoiceSummary(int $stationId, string $date): array
+    {
+        $today = Invoice::where('station_id', $stationId)->whereDate('date', $date)->get(['total', 'paid']);
+        $open = Invoice::where('station_id', $stationId)->where('status', '!=', 'paid')->get(['customer_id', 'total', 'paid']);
+        $proformas = Invoice::withDrafts()->where('station_id', $stationId)->where('status', 'proforma')->get(['total']);
+        $collected = (float) InvoicePayment::query()->join('invoices', 'invoices.id', '=', 'invoice_payments.invoice_id')
+            ->where('invoices.station_id', $stationId)->whereDate('invoice_payments.date', $date)->sum('invoice_payments.amount');
+
+        return [
+            'issued_count' => $today->count(),
+            'issued_total' => round((float) $today->sum('total'), 2),
+            'issued_unpaid' => round((float) $today->sum(fn ($i) => $i->total - $i->paid), 2),
+            'collected' => round($collected, 2),
+            'proforma_count' => $proformas->count(),
+            'proforma_total' => round((float) $proformas->sum('total'), 2),
+            'outstanding' => round((float) $open->sum(fn ($i) => $i->total - $i->paid), 2),
+            'open_count' => $open->count(),
+            'customers_owing' => $open->pluck('customer_id')->unique()->count(),
+        ];
     }
 
     public function paymentsSummary(int $stationId, string $date): array

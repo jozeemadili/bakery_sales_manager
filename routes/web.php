@@ -78,6 +78,8 @@ Route::prefix('app')->middleware(['auth', 'tenant'])->group(function () {
     Route::middleware('can:invoices')->group(function () {
         Route::resource('invoices', Controllers\InvoiceController::class)->only(['index', 'create', 'store', 'show']);
         Route::post('invoices/{invoice}/payments', [Controllers\InvoiceController::class, 'pay'])->name('invoices.pay');
+        Route::post('invoices/{invoice}/confirm', [Controllers\InvoiceController::class, 'confirm'])->name('invoices.confirm');
+        Route::post('invoices/{invoice}/cancel', [Controllers\InvoiceController::class, 'cancel'])->name('invoices.cancel');
     });
     Route::middleware('can:day_closing')->group(function () {
         Route::resource('closings', Controllers\DayClosingController::class)->only(['index', 'create', 'store', 'show']);

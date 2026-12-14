@@ -45,6 +45,8 @@
               <tr><td class="fm-empty">{{ __('No payments today.') }}</td></tr>
             @endforelse
           </table>
+          <h6 class="mt-4 mb-2">{{ __('Invoices and money outside') }} <a class="small fw-normal" href="{{ route('invoices.index', ['station_id' => $station->id]) }}" target="_blank">{{ __('See invoices') }} →</a></h6>
+          @include('closings._invoices', ['inv' => $invoices])
           <div class="mt-3"><label class="form-label">{{ __('Notes') }}</label><textarea class="form-control" name="notes" rows="2"></textarea></div>
         </div>
       </div>
@@ -56,6 +58,8 @@
           <dl>
             <dt>{{ __('Cash expected in the drawer') }}</dt><dd>{{ money($payments['expected_cash']) }}</dd>
             <dt>{{ __('Missing pieces') }}</dt><dd id="sum-missing">0</dd>
+            <dt>{{ __('Invoices made today') }}</dt><dd>{{ money($invoices['issued_total']) }}</dd>
+            <dt>{{ __('Money outside') }}</dt><dd class="{{ $invoices['outstanding'] > 0 ? 'text-warning' : '' }}">{{ money($invoices['outstanding']) }}</dd>
           </dl>
           <label class="form-label small text-muted">{{ __('Cash counted') }}</label>
           <input class="form-control form-control-lg mb-2" type="number" min="0" step="any" name="counted_cash" id="cash" required>
